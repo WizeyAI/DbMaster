@@ -50,7 +50,7 @@ public sealed partial class MainViewModel : ObservableObject
             Toasts.Add(t);
             DispatcherTimer.RunOnce(() => Toasts.Remove(t), TimeSpan.FromSeconds(level == NotifyLevel.Error ? 8 : 4));
         };
-        Documents.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasDocuments));
+        Documents.CollectionChanged += OnDocumentsChanged;
         _autosave = new DispatcherTimer(TimeSpan.FromSeconds(10), DispatcherPriority.Background, (_, _) =>
         {
             SaveSession();
@@ -77,6 +77,9 @@ public sealed partial class MainViewModel : ObservableObject
         {
             newValue.IsActive = true;
             newValue.PropertyChanged += OnActiveDocumentPropertyChanged;
+            _current[newValue.Pane] = newValue;
+            FocusedPane = newValue.Pane;
+            UpdateShown();
             newValue.OnActivated();
         }
         StatusText = newValue?.StatusText ?? "Ready";
@@ -94,6 +97,7 @@ public sealed partial class MainViewModel : ObservableObject
     public T Add<T>(T doc) where T : DocumentViewModel
     {
         doc.Main = this;
+        doc.Pane = IsSplit ? FocusedPane : 0;
         int at = ActiveDocument != null ? Documents.IndexOf(ActiveDocument) + 1 : Documents.Count;
         Documents.Insert(Math.Clamp(at, 0, Documents.Count), doc);
         ActiveDocument = doc;
@@ -171,11 +175,18 @@ public sealed partial class MainViewModel : ObservableObject
     {
         doc ??= ActiveDocument;
         if (doc == null || !await doc.CanCloseAsync()) return;
-        int i = Documents.IndexOf(doc);
         if (doc.ToSavedTab() is { } saved) _closed.Push(saved);
+        var pane = doc.Pane;
+        var paneDocs = DocumentsIn(pane);
+        int i = paneDocs.IndexOf(doc);
+        var wasActive = ActiveDocument == doc;
         Documents.Remove(doc);
-        if (ActiveDocument == doc || ActiveDocument == null)
-            ActiveDocument = Documents.Count == 0 ? null : Documents[Math.Clamp(i - 1, 0, Documents.Count - 1)];
+        paneDocs.Remove(doc);
+        if (_current[pane] == doc) _current[pane] = paneDocs.Count == 0 ? null : paneDocs[Math.Clamp(i - 1, 0, paneDocs.Count - 1)];
+        if (IsSplit && paneDocs.Count == 0) Unsplit();
+        if (wasActive || ActiveDocument == null)
+            ActiveDocument = _current[IsSplit ? pane : 0] ?? _current[0] ?? Documents.FirstOrDefault();
+        UpdateShown();
         await doc.OnClosedAsync();
     }
 
@@ -202,10 +213,11 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void NextDocument(string? dir)
     {
-        if (Documents.Count == 0) return;
-        int i = ActiveDocument == null ? 0 : Documents.IndexOf(ActiveDocument);
-        i = (i + (dir == "-1" ? -1 : 1) + Documents.Count) % Documents.Count;
-        ActiveDocument = Documents[i];
+        var docs = DocumentsIn(FocusedPane);
+        if (docs.Count == 0) return;
+        int i = ActiveDocument == null ? 0 : Math.Max(0, docs.IndexOf(ActiveDocument));
+        i = (i + (dir == "-1" ? -1 : 1) + docs.Count) % docs.Count;
+        ActiveDocument = docs[i];
     }
 
     [RelayCommand]
@@ -328,24 +340,42 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void SaveSession()
     {
-        try
-        {
-            var st = new SessionState
-            {
-                Tabs = Documents.Select(d => d.ToSavedTab()).Where(t => t != null).Cast<SavedTab>().ToList(),
-                ActiveIndex = ActiveDocument == null ? 0 : Documents.Where(d => d.ToSavedTab() != null).ToList().IndexOf(ActiveDocument),
-                ExpandedConnections = Explorer.Roots.Where(r => r.IsExpanded).Select(r => r.Profile.Id).ToList(),
-            };
-            st.Save();
-        }
+        try { CaptureSession().Save(); }
         catch { /* never block on autosave */ }
     }
 
-    private void RestoreSession()
+    /// <summary>Open tabs, split layout and expanded connections as they are now.</summary>
+    public SessionState CaptureSession() => new()
     {
-        var st = SessionState.Load();
+        Tabs = Documents.Select(d => d.ToSavedTab() is { } t ? Also(t, x => x.Pane = IsSplit ? d.Pane : 0) : null).Where(t => t != null).Cast<SavedTab>().ToList(),
+        ActiveIndex = ActiveDocument == null ? 0 : Documents.Where(d => d.ToSavedTab() != null).ToList().IndexOf(ActiveDocument),
+        ExpandedConnections = Explorer.Roots.Where(r => r.IsExpanded).Select(r => r.Profile.Id).ToList(),
+        Split = !IsSplit ? "" : SplitDown ? "down" : "right",
+        SplitRatio = SplitRatio,
+    };
+
+    private void RestoreSession() => RestoreSession(SessionState.Load());
+
+    public void RestoreSession(SessionState st)
+    {
         foreach (var t in st.Tabs) RestoreTab(t);
+        if (st.Split is "right" or "down" && st.Tabs.Any(t => t.Pane == 1) && st.Tabs.Any(t => t.Pane == 0))
+        {
+            var restored = Documents.ToList();
+            for (int k = 0; k < restored.Count && k < st.Tabs.Count; k++) restored[k].Pane = st.Tabs[k].Pane;
+            SplitDown = st.Split == "down";
+            SplitRatio = Math.Clamp(st.SplitRatio, 0.15, 0.85);
+            IsSplit = true;
+            _current[1] = DocumentsIn(1).FirstOrDefault();
+            _current[0] = DocumentsIn(0).FirstOrDefault();
+        }
         if (Documents.Count > 0) ActiveDocument = Documents[Math.Clamp(st.ActiveIndex, 0, Documents.Count - 1)];
+        if (ActiveDocument != null)
+        {
+            _current[IsSplit ? ActiveDocument.Pane : 0] = ActiveDocument;
+            FocusedPane = IsSplit ? ActiveDocument.Pane : 0;
+        }
+        UpdateShown();
     }
 
     private void RestoreTab(SavedTab t)

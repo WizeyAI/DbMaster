@@ -28,6 +28,9 @@ public static class Keymap
         new("explorer", "Toggle explorer", "Ctrl+B", m => m.ToggleExplorerCommand),
         new("newConnection", "New connection", "Ctrl+Shift+N", m => m.NewConnectionCommand),
         new("settings", "Settings", "Ctrl+OemComma", m => m.OpenSettingsCommand),
+        new("split", "Split editor right (or move tab to the other pane)", "Ctrl+OemPipe", m => m.SplitRightCommand),
+        new("splitDown", "Split editor down", "Ctrl+Shift+OemPipe", m => m.SplitDownwardCommand),
+        new("focusPane", "Focus other pane", "F6", m => m.FocusOtherPaneCommand),
     };
 
     public static IReadOnlyList<(string Title, string Keys)> EditorShortcuts { get; } = new[]

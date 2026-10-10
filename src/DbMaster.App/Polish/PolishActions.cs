@@ -21,6 +21,11 @@ public static class PolishActions
         CommandPaletteViewModel.CommandProviders.Add(main => new[]
         {
             new PaletteItem("Settings", "Theme, accent, editor, grid, keyboard, AI", MaterialIconKind.Cog, () => OpenSettingsAsync(main), "Ctrl+,"),
+            new PaletteItem("Split editor right", "Show two tabs side by side", MaterialIconKind.ViewSplitVertical, () => { main.SplitRightCommand.Execute(null); return Task.CompletedTask; }, "Ctrl+\\"),
+            new PaletteItem("Split editor down", "Show two tabs one above the other", MaterialIconKind.ViewSplitHorizontal, () => { main.SplitDownwardCommand.Execute(null); return Task.CompletedTask; }),
+            new PaletteItem("Move tab to other pane", null, MaterialIconKind.ArrowLeftRight, () => { main.MoveToOtherPaneCommand.Execute(null); return Task.CompletedTask; }),
+            new PaletteItem("Focus other pane", null, MaterialIconKind.FocusFieldHorizontal, () => { main.FocusOtherPaneCommand.Execute(null); return Task.CompletedTask; }, "F6"),
+            new PaletteItem("Close split", "Put all tabs back in one pane", MaterialIconKind.ViewAgendaOutline, () => { main.Unsplit(); return Task.CompletedTask; }),
             new PaletteItem("Keyboard shortcuts", "View and change shortcuts", MaterialIconKind.Keyboard, () => OpenSettingsAsync(main, "keys")),
             new PaletteItem("AI: ask for a query", "Natural language to SQL using this database's schema", MaterialIconKind.Creation, () => { OpenAssistant(main); return Task.CompletedTask; }),
             new PaletteItem("AI: explain query", "Explain the query at the cursor", MaterialIconKind.TextBoxSearchOutline, () => OpenAssistant(main).RunAsync(AssistantTask.Explain)),

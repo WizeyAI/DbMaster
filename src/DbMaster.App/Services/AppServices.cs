@@ -71,24 +71,26 @@ public sealed class ServerRegistry
             string? sshSecret = null;
             if (profile.Ssh.Enabled && profile.Ssh.SecretProtected == null && profile.Ssh.Auth == SshAuthMethod.Password)
             {
-                sshSecret = await Dialogs.PromptAsync("SSH password", $"Password for {profile.Ssh.User}@{profile.Ssh.Host}", "", isPassword: true);
+                sshSecret = await Dialogs.PromptAsync("SSH password", $"Password for {profile.Ssh.User}@{profile.Ssh.Host}", "", isPassword: true).ConfigureAwait(false);
                 if (sshSecret == null) return null;
             }
             for (int attempt = 0; ; attempt++)
             {
                 try
                 {
-                    var session = await ServerSession.OpenAsync(profile, password, sshSecret, ct);
+                    // Context-free on purpose: the task is shared by every caller that asks for this profile while it
+                    // opens, so its continuation must not depend on the first caller's synchronization context.
+                    var session = await ServerSession.OpenAsync(profile, password, sshSecret, ct).ConfigureAwait(false);
                     _open[profile.Id] = session;
                     profile.LastUsedUtc = DateTime.UtcNow;
-                    AppServices.Connections.Save();
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => AppServices.Connections.Save());
                     Changed?.Invoke(profile.Id);
                     return session;
                 }
                 catch (Exception ex) when (IsAuthFailure(ex) && attempt < 3)
                 {
                     var msg = attempt == 0 && password == null ? $"Password for {profile.Username}@{profile.Host}" : "Authentication failed. Try again:";
-                    password = await Dialogs.PromptAsync("Connect to " + profile.Name, msg, "", isPassword: true);
+                    password = await Dialogs.PromptAsync("Connect to " + profile.Name, msg, "", isPassword: true).ConfigureAwait(false);
                     if (password == null) return null;
                 }
             }

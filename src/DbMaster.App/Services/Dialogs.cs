@@ -31,10 +31,14 @@ public static class Dialogs
 
     private static Task<T> OnUi<T>(Func<Task<T>> f) => Dispatcher.UIThread.CheckAccess() ? f() : Dispatcher.UIThread.InvokeAsync(f);
 
+    /// <summary>Test hook: called for every dialog shown (headless tests use it to record and dismiss strays).</summary>
+    public static Action<Window>? DialogOpened { get; set; }
+
     public static async Task<T?> ShowAsync<T>(Window dialog)
     {
         return await OnUi(async () =>
         {
+            DialogOpened?.Invoke(dialog);
             var owner = Owner;
             if (owner != null && owner.IsVisible) return await dialog.ShowDialog<T?>(owner);
             var tcs = new TaskCompletionSource<T?>();

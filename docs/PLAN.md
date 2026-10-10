@@ -292,7 +292,9 @@ Estimates assume one full-time developer working with AI assistance; two develop
 
 **Exit:** 1.0 release.
 
-**Delivered:** settings with live apply (theme, accent, density, editor and grid fonts, NULL display, safety, pg tools detection, data folder), remappable window shortcuts with conflict detection, opt-in bring-your-own-key AI assistant on the official Anthropic SDK (natural language to SQL with schema context, explain, fix last error, optimize; streaming; cached schema prefix; server-side refusal fallback), live status bar, screen-reader names for icon buttons and custom-drawn controls, resilience against unexpected UI errors (logged, app keeps running), startup-time check in the test suite, portable 1.0 build. Not done, by decision: installer, code signing, winget and update channels (portable zip only at this stage), workspaces and split tabs (backlog).
+**Delivered:** settings with live apply (theme, accent, density, editor and grid fonts, NULL display, safety, pg tools detection, data folder), remappable window shortcuts with conflict detection, opt-in bring-your-own-key AI assistant on the official Anthropic SDK (natural language to SQL with schema context, explain, fix last error, optimize; streaming; cached schema prefix; server-side refusal fallback), live status bar, screen-reader names for icon buttons and custom-drawn controls, resilience against unexpected UI errors (logged, app keeps running), startup-time check in the test suite, portable 1.0 build. Not done, by decision: installer, code signing, winget and update channels (portable zip only at this stage), workspaces (backlog).
+
+**Added after 1.0:** split editor — two panes side by side or stacked, per-pane tab strips, move tabs between panes without losing editor text or results, F6 to switch panes, layout and ratio restored with the session.
 
 ### Backlog (after 1.0)
 macOS/Linux builds · ARM64 Windows · plugin API · encrypted team sync of connection profiles · scheduled backups via Windows Task Scheduler · an MCP server so AI agents can use the app's connections with consent.

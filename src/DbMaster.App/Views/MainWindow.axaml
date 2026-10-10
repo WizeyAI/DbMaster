@@ -9,6 +9,42 @@
         WindowStartupLocation="CenterScreen"
         Icon="avares://DbMaster/Assets/dbmaster.ico">
 
+  <Window.Resources>
+    <DataTemplate x:Key="DocTab" x:DataType="vm:DocumentViewModel">
+      <Border x:Name="Tab" Classes="doctab" Classes.active="{Binding IsActive}" Classes.shown="{Binding IsShown}" PointerPressed="OnTabPressed" PointerReleased="OnTabReleased" Tag="{Binding}">
+        <Border.ContextMenu>
+          <ContextMenu>
+            <MenuItem Header="Close" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseDocumentCommand}" CommandParameter="{Binding}" InputGesture="Ctrl+W" />
+            <MenuItem Header="Close others" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseOthersCommand}" CommandParameter="{Binding}" />
+            <MenuItem Header="Close all" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseAllCommand}" />
+            <Separator />
+            <MenuItem Header="Move to other pane" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MoveToOtherPaneCommand}" CommandParameter="{Binding}" />
+            <MenuItem Header="Split right" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SplitRightCommand}" InputGesture="Ctrl+OemPipe" />
+            <MenuItem Header="Split down" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SplitDownwardCommand}" />
+            <MenuItem Header="Close split" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).UnsplitCommand}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsSplit}" />
+            <Separator />
+            <MenuItem Header="Pin tab" ToggleType="CheckBox" IsChecked="{Binding IsPinned}" />
+          </ContextMenu>
+        </Border.ContextMenu>
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+          <Rectangle Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Fill="{Binding AccentBrush}" Margin="0,0,7,0" IsVisible="{Binding AccentBrush, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <mi:MaterialIcon Grid.Column="1" Kind="{Binding Icon}" Classes="sm" Margin="0,0,6,0" Foreground="{DynamicResource TextDim}" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Title}" MaxWidth="220" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <Ellipse Width="6" Height="6" Fill="{DynamicResource Accent}" Margin="6,0,0,0" IsVisible="{Binding IsDirty}" VerticalAlignment="Center" />
+            <mi:MaterialIcon Kind="Pin" Width="11" Height="11" Margin="5,0,0,0" IsVisible="{Binding IsPinned}" Foreground="{DynamicResource TextDim}" />
+          </StackPanel>
+          <Panel Grid.Column="3" Margin="6,0,0,0" Width="18" Height="18">
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="12" MinWidth="12" Height="2" VerticalAlignment="Bottom" />
+            <Button Classes="tabclose" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseDocumentCommand}" CommandParameter="{Binding}">
+              <mi:MaterialIcon Kind="Close" Width="12" Height="12" />
+            </Button>
+          </Panel>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </Window.Resources>
+
   <Panel>
     <DockPanel>
       <!-- Top bar -->
@@ -78,59 +114,53 @@
         <v:ExplorerView x:Name="ExplorerPane" DataContext="{Binding Explorer}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsExplorerVisible}" />
         <GridSplitter Grid.Column="1" Width="1" ResizeDirection="Columns" IsVisible="{Binding IsExplorerVisible}" />
 
-        <DockPanel Grid.Column="2">
-          <!-- Tab strip -->
-          <Border DockPanel.Dock="Top" Background="{DynamicResource Bg0}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" IsVisible="{Binding HasDocuments}">
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-              <ItemsControl ItemsSource="{Binding Documents}">
-                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:DocumentViewModel">
-                    <Border x:Name="Tab" Classes="doctab" Classes.active="{Binding IsActive}" PointerPressed="OnTabPressed" PointerReleased="OnTabReleased" Tag="{Binding}">
-                      <Border.ContextMenu>
-                        <ContextMenu>
-                          <MenuItem Header="Close" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseDocumentCommand}" CommandParameter="{Binding}" InputGesture="Ctrl+W" />
-                          <MenuItem Header="Close others" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseOthersCommand}" CommandParameter="{Binding}" />
-                          <MenuItem Header="Close all" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseAllCommand}" />
-                          <Separator />
-                          <MenuItem Header="Pin tab" ToggleType="CheckBox" IsChecked="{Binding IsPinned}" />
-                        </ContextMenu>
-                      </Border.ContextMenu>
-                      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-                        <Rectangle Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Fill="{Binding AccentBrush}" Margin="0,0,7,0" IsVisible="{Binding AccentBrush, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                        <mi:MaterialIcon Grid.Column="1" Kind="{Binding Icon}" Classes="sm" Margin="0,0,6,0" Foreground="{DynamicResource TextDim}" />
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding Title}" MaxWidth="220" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                          <Ellipse Width="6" Height="6" Fill="{DynamicResource Accent}" Margin="6,0,0,0" IsVisible="{Binding IsDirty}" VerticalAlignment="Center" />
-                          <mi:MaterialIcon Kind="Pin" Width="11" Height="11" Margin="5,0,0,0" IsVisible="{Binding IsPinned}" Foreground="{DynamicResource TextDim}" />
-                        </StackPanel>
-                        <Panel Grid.Column="3" Margin="6,0,0,0" Width="18" Height="18">
-                          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="12" MinWidth="12" Height="2" VerticalAlignment="Bottom" />
-                          <Button Classes="tabclose" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseDocumentCommand}" CommandParameter="{Binding}">
-                            <mi:MaterialIcon Kind="Close" Width="12" Height="12" />
-                          </Button>
-                        </Panel>
-                      </Grid>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </ScrollViewer>
-          </Border>
-
-          <!-- Documents: every view stays alive; only the active one is visible (no re-creation when switching tabs). -->
-          <Panel>
-            <ItemsControl ItemsSource="{Binding Documents}">
-              <ItemsControl.ItemsPanel><ItemsPanelTemplate><Panel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:DocumentViewModel">
-                  <ContentControl Content="{Binding}" IsVisible="{Binding IsActive}" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <v:WelcomeView IsVisible="{Binding !HasDocuments}" />
-          </Panel>
-        </DockPanel>
+        <!-- Editor area: one pane, or two panes side by side / stacked. Layout set in code (MainWindow.Split.cs). -->
+        <Grid x:Name="EditorArea" Grid.Column="2">
+          <DockPanel x:Name="PaneA" IsVisible="{Binding HasDocuments}">
+            <Border DockPanel.Dock="Top" Background="{DynamicResource Bg0}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+              <Panel>
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0" VerticalAlignment="Center">
+                  <Button Classes="tool" Command="{Binding SplitRightCommand}" ToolTip.Tip="Split editor right (Ctrl+\)" IsVisible="{Binding !IsSplit}"><mi:MaterialIcon Kind="ViewSplitVertical" /></Button>
+                  <Button Classes="tool" Command="{Binding SplitDownwardCommand}" ToolTip.Tip="Split editor down" IsVisible="{Binding !IsSplit}"><mi:MaterialIcon Kind="ViewSplitHorizontal" /></Button>
+                  <Button Classes="tool" Command="{Binding UnsplitCommand}" ToolTip.Tip="Close split (tabs move to one pane)" IsVisible="{Binding IsSplit}"><mi:MaterialIcon Kind="ViewAgendaOutline" /></Button>
+                </StackPanel>
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                  <ItemsControl ItemsSource="{Binding PrimaryDocuments}" ItemTemplate="{StaticResource DocTab}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                </ScrollViewer>
+              </DockPanel>
+                <Rectangle Height="2" VerticalAlignment="Top" x:Name="PaneAFocus" Fill="{DynamicResource Accent}" IsVisible="False" />
+              </Panel>
+            </Border>
+            <!-- Document views: one wrapper per document, kept alive and moved between panes by code. -->
+            <Panel x:Name="PaneAHost" Background="Transparent" />
+          </DockPanel>
+          <GridSplitter x:Name="PaneSplitter" Background="{DynamicResource BorderBrush}" IsVisible="{Binding IsSplit}" />
+          <DockPanel x:Name="PaneB" IsVisible="{Binding IsSplit}">
+            <Border DockPanel.Dock="Top" Background="{DynamicResource Bg0}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+              <Panel>
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0" VerticalAlignment="Center">
+                  <Button Classes="tool" Command="{Binding SplitRightCommand}" ToolTip.Tip="Split editor right (Ctrl+\)" IsVisible="{Binding !IsSplit}"><mi:MaterialIcon Kind="ViewSplitVertical" /></Button>
+                  <Button Classes="tool" Command="{Binding SplitDownwardCommand}" ToolTip.Tip="Split editor down" IsVisible="{Binding !IsSplit}"><mi:MaterialIcon Kind="ViewSplitHorizontal" /></Button>
+                  <Button Classes="tool" Command="{Binding UnsplitCommand}" ToolTip.Tip="Close split (tabs move to one pane)" IsVisible="{Binding IsSplit}"><mi:MaterialIcon Kind="ViewAgendaOutline" /></Button>
+                </StackPanel>
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                  <ItemsControl ItemsSource="{Binding SecondaryDocuments}" ItemTemplate="{StaticResource DocTab}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                </ScrollViewer>
+              </DockPanel>
+                <Rectangle Height="2" VerticalAlignment="Top" x:Name="PaneBFocus" Fill="{DynamicResource Accent}" IsVisible="False" />
+              </Panel>
+            </Border>
+            <!-- Document views: one wrapper per document, kept alive and moved between panes by code. -->
+            <Panel x:Name="PaneBHost" Background="Transparent" />
+          </DockPanel>
+          <v:WelcomeView x:Name="WelcomeArea" IsVisible="{Binding !HasDocuments}" />
+        </Grid>
       </Grid>
     </DockPanel>
 

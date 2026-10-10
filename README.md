@@ -18,6 +18,7 @@ Built with C# / .NET 10, Avalonia 12 and Npgsql. The full plan (features, archit
   - Visual query builder with automatic joins along foreign keys.
   - LISTEN / NOTIFY console, mock data generator, large object browser.
   - Partition management and foreign data (servers, user mappings, IMPORT FOREIGN SCHEMA).
+- **Split editor:** show two tabs side by side or stacked, move tabs between panes, and keep the layout across restarts.
 - **Make it yours:** light, dark or follow Windows; accent colours; compact density; editor and grid fonts; NULL display; safety prompts; remappable shortcuts. Every setting applies immediately.
 - **Optional AI assistant:** off by default and bring-your-own Claude API key. Ask for a query in plain words, or explain, fix or speed up the query in the current tab. Only your question, the SQL and table and column names are sent, never row data.
 
@@ -70,6 +71,8 @@ DBMASTER_SCREENSHOTS=./screenshots dotnet test
 | Toggle explorer | Ctrl+B |
 | Query history | Ctrl+H |
 | Settings | Ctrl+, |
+| Split editor right / down (moves the tab when already split) | Ctrl+\ / Ctrl+Shift+\ |
+| Focus other pane | F6 |
 
 Window shortcuts can be changed in Settings › Keyboard.
 

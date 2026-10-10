@@ -202,9 +202,18 @@
   <Style Selector="Border.doctab.active">
     <Setter Property="Background" Value="{DynamicResource Bg1}" />
   </Style>
+  <Style Selector="Border.doctab.shown">
+    <Setter Property="Background" Value="{DynamicResource Bg1}" />
+  </Style>
+  <Style Selector="Border.doctab.shown TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
   <Style Selector="Border.doctab TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource TextDim}" />
     <Setter Property="FontSize" Value="12.5" />
+  </Style>
+  <Style Selector="Border.doctab.shown TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
   </Style>
   <Style Selector="Border.doctab.active TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />

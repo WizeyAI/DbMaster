@@ -25,6 +25,10 @@ public abstract partial class DocumentViewModel : ObservableObject
     [ObservableProperty] private bool _isDirty;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _isPinned;
+    /// <summary>0 = first (left/top) editor pane, 1 = second pane when the editor area is split.</summary>
+    [ObservableProperty] private int _pane;
+    /// <summary>True for the selected tab of its pane (visible); IsActive is true only for the focused one.</summary>
+    [ObservableProperty] private bool _isShown;
 
     public virtual IBrush? AccentBrush => null;
     public virtual string? ConnectionId => null;
