@@ -22,7 +22,12 @@ public static class MenuBuilder
     {
         if (a.IsSeparator) return new Separator();
         var mi = new MenuItem { Header = Esc(a.Header), IsEnabled = a.IsEnabled };
-        if (a.Icon is { } k) mi.Icon = new MaterialIcon { Kind = k, Width = 15, Height = 15, Foreground = a.Danger ? Icons.Brush("#F26B6B") : null };
+        if (a.Icon is { } k)
+        {
+            var icon = new MaterialIcon { Kind = k, Width = 15, Height = 15 };
+            if (a.Danger) icon.Foreground = Icons.Brush("#F26B6B");
+            mi.Icon = icon;
+        }
         if (a.Danger) mi.Foreground = Icons.Brush("#F26B6B");
         if (a.Gesture != null) { try { mi.InputGesture = KeyGesture.Parse(a.Gesture); } catch { /* display only */ } }
         if (a.Children != null) foreach (var c in a.Children) mi.Items.Add(Item(c));

@@ -101,7 +101,9 @@ public static class Dialogs
         {
             var ok = new Button { Content = "OK", IsDefault = true, IsCancel = true, Classes = { "primary" } };
             var body = new StackPanel { Spacing = 8 };
-            body.Children.Add(new TextBlock { Text = title, Classes = { "h2" }, Foreground = error ? (IBrush?)Application.Current!.FindResource("Danger") : null });
+            var head = new TextBlock { Text = title, Classes = { "h2" } };
+            if (error && Application.Current!.FindResource("Danger") is IBrush danger) head.Foreground = danger;
+            body.Children.Add(head);
             body.Children.Add(new SelectableTextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
             if (!string.IsNullOrEmpty(detail))
                 body.Children.Add(new SelectableTextBlock { Text = detail, Classes = { "mono", "dim" }, FontSize = 12, TextWrapping = TextWrapping.Wrap });

@@ -132,7 +132,9 @@ public static class FormDialog
                     {
                         Background = info.Warning ? new SolidColorBrush(Color.FromArgb(34, 242, 107, 107)) : (IBrush?)Application.Current!.FindResource("Bg2"),
                         CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 8), Margin = new Thickness(0, 6, 0, 2),
-                        Child = new SelectableTextBlock { Text = info.Text, TextWrapping = TextWrapping.Wrap, Foreground = info.Warning ? Icons.Brush("#F26B6B") : null },
+                        Child = info.Warning
+                            ? new SelectableTextBlock { Text = info.Text, TextWrapping = TextWrapping.Wrap, Foreground = Icons.Brush("#F26B6B") }
+                            : new SelectableTextBlock { Text = info.Text, TextWrapping = TextWrapping.Wrap },
                     };
                     break;
                 default: continue;

@@ -10,7 +10,8 @@ public static class Converters
     public static readonly IValueConverter DimOpacity = new FuncValueConverter<bool, double>(b => b ? 0.55 : 1.0);
     public static readonly IValueConverter ItalicIf = new FuncValueConverter<bool, FontStyle>(b => b ? FontStyle.Italic : FontStyle.Normal);
     public static readonly IValueConverter ChevronRotation = new FuncValueConverter<bool, ITransform>(b => new RotateTransform(b ? 90 : 0));
-    public static readonly IValueConverter BoolToDanger = new FuncValueConverter<bool, IBrush?>(b => b ? Services.Icons.Brush("#F26B6B") : null);
+    /// <summary>Danger brush when true; otherwise leaves the inherited foreground alone (null would make text invisible).</summary>
+    public static readonly IValueConverter BoolToDanger = new FuncValueConverter<bool, object?>(b => b ? Services.Icons.Brush("#F26B6B") : AvaloniaProperty.UnsetValue);
     public static readonly IValueConverter NotZero = new FuncValueConverter<int, bool>(i => i != 0);
 }
 
