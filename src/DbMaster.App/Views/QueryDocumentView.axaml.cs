@@ -91,4 +91,5 @@ public partial class QueryDocumentView : UserControl, IQueryEditorHost
     public void Insert(string text) => Editor.InsertAtCaret(text);
     public void FocusEditor() => Editor.FocusEditor();
     public int Caret => Editor.CaretOffset;
+    public void EditorCommand(string name) => Editor.Command(name);
 }

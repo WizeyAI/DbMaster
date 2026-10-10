@@ -48,21 +48,21 @@
 
   <Panel>
     <DockPanel>
-      <!-- Top bar -->
-      <Border DockPanel.Dock="Top" Classes="toolbar" Padding="8,4">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+      <!-- Menu bar (built in MainWindow.Menu.cs) and command bar, on the window chrome (Mica on Windows 11) -->
+      <StackPanel DockPanel.Dock="Top">
+        <Menu x:Name="MainMenu" Classes="menubar" Margin="4,2,4,0" />
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="8,0,8,6">
           <StackPanel Orientation="Horizontal" Spacing="2">
-            <Border Width="22" Height="22" CornerRadius="6" Background="{DynamicResource Accent}" Margin="2,0,8,0" VerticalAlignment="Center">
-              <c:AppIcon Kind="Database" Foreground="White" Width="14" Height="14" />
-            </Border>
-            <TextBlock Text="DbMaster" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
             <Button Classes="tool" Command="{Binding NewConnectionCommand}" ToolTip.Tip="New connection (Ctrl+Shift+N)">
-              <StackPanel Orientation="Horizontal" Spacing="6"><c:AppIcon Kind="PowerPlug" /><TextBlock Text="Connect" /></StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8"><c:AppIcon Kind="PowerPlug" /><TextBlock Text="Connect" /></StackPanel>
             </Button>
             <Button Classes="tool" Command="{Binding NewQueryTabCommand}" ToolTip.Tip="New query (Ctrl+T)">
-              <StackPanel Orientation="Horizontal" Spacing="6"><c:AppIcon Kind="CodeTags" /><TextBlock Text="Query" /></StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8"><c:AppIcon Kind="CodeTags" /><TextBlock Text="New query" /></StackPanel>
             </Button>
-            <Button Classes="tool" Command="{Binding OpenFileCommand}" ToolTip.Tip="Open SQL file (Ctrl+O)"><c:AppIcon Kind="FolderOpen" /></Button>
+            <Button Classes="tool" Command="{Binding OpenFileCommand}" ToolTip.Tip="Open SQL file (Ctrl+O)">
+              <StackPanel Orientation="Horizontal" Spacing="8"><c:AppIcon Kind="FolderOpen" /><TextBlock Text="Open" /></StackPanel>
+            </Button>
+            <Rectangle Classes="vsep" />
             <Button Classes="tool" Command="{Binding OpenHistoryCommand}" ToolTip.Tip="Query history (Ctrl+H)"><c:AppIcon Kind="History" /></Button>
             <ItemsControl x:Name="ExtraToolbar" ItemsSource="{x:Static v:MainWindow.ToolbarExtensions}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -80,24 +80,20 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
-          <Button Grid.Column="1" HorizontalAlignment="Center" MinWidth="360" MaxWidth="520" HorizontalContentAlignment="Stretch"
-                  Command="{Binding OpenPaletteCommand}" Background="{DynamicResource Bg2}" BorderThickness="0" CornerRadius="6" Padding="10,5">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <c:AppIcon Kind="Magnify" Classes="sm" Foreground="{DynamicResource TextFaint}" />
-              <TextBlock Grid.Column="1" Text="Search tables, views, functions, commands…" Classes="faint" Margin="8,0" />
-              <Border Grid.Column="2" Classes="chip"><TextBlock Text="Ctrl K" FontSize="11" Classes="dim" /></Border>
+          <!-- search box, like File Explorer's -->
+          <Button Grid.Column="2" Classes="searchbox" Width="340" Margin="0,0,6,0" Command="{Binding OpenPaletteCommand}" ToolTip.Tip="Go to anything (Ctrl+K)">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBlock Text="Search objects and commands" Classes="faint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="1" Text="Ctrl+K" Classes="faint" FontSize="11.5" Margin="8,0" VerticalAlignment="Center" />
+              <c:AppIcon Grid.Column="2" Kind="Magnify" Classes="sm" Foreground="{DynamicResource TextDim}" />
             </Grid>
           </Button>
-          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2">
-            <Button Classes="tool" Command="{Binding ToggleThemeCommand}" ToolTip.Tip="Toggle light / dark"><c:AppIcon Kind="ThemeLightDark" /></Button>
-            <Button Classes="tool" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="Settings (Ctrl+,)"><c:AppIcon Kind="CogOutline" /></Button>
-            <Button Classes="tool" Command="{Binding AboutCommand}" ToolTip.Tip="About"><c:AppIcon Kind="HelpCircleOutline" /></Button>
-          </StackPanel>
+          <Button Grid.Column="3" Classes="tool" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="Settings (Ctrl+,)"><c:AppIcon Kind="CogOutline" /></Button>
         </Grid>
-      </Border>
+      </StackPanel>
 
       <!-- Status bar -->
-      <Border DockPanel.Dock="Bottom" Background="{DynamicResource Bg1}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,3">
+      <Border DockPanel.Dock="Bottom" Background="{DynamicResource Chrome}" Padding="12,3,12,4">
         <Grid ColumnDefinitions="*,Auto,Auto">
           <TextBlock Text="{Binding StatusText}" Classes="dim" FontSize="12" TextTrimming="CharacterEllipsis" />
           <TextBlock Grid.Column="1" Text="{Binding MemoryText}" Classes="faint" FontSize="11.5" Margin="12,0" />
@@ -118,7 +114,7 @@
         <!-- Editor area: one pane, or two panes side by side / stacked. Layout set in code (MainWindow.Split.cs). -->
         <Grid x:Name="EditorArea" Grid.Column="2">
           <DockPanel x:Name="PaneA" IsVisible="{Binding HasDocuments}">
-            <Border DockPanel.Dock="Top" Background="{DynamicResource Bg0}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Border DockPanel.Dock="Top" Background="{DynamicResource Chrome}" Padding="6,4,0,0">
               <Panel>
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0" VerticalAlignment="Center">
@@ -144,7 +140,7 @@
           </DockPanel>
           <GridSplitter x:Name="PaneSplitter" ResizeDirection="Columns" IsVisible="{Binding IsSplit}" />
           <DockPanel x:Name="PaneB" IsVisible="{Binding IsSplit}">
-            <Border DockPanel.Dock="Top" Background="{DynamicResource Bg0}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Border DockPanel.Dock="Top" Background="{DynamicResource Chrome}" Padding="6,4,0,0">
               <Panel>
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0" VerticalAlignment="Center">

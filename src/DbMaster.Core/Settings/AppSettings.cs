@@ -40,6 +40,8 @@ public sealed class AppSettings
     public Dictionary<string, string> KeyBindings { get; set; } = new();
     /// <summary>Tabs that do not fit wrap onto more rows instead of scrolling.</summary>
     public bool WrapTabs { get; set; }
+    /// <summary>Windows 11 Mica backdrop behind the window chrome (ignored where unsupported).</summary>
+    public bool UseMica { get; set; } = true;
     public double ExplorerWidth { get; set; } = 290;
     public double EditorSplit { get; set; } = 0.45;
 

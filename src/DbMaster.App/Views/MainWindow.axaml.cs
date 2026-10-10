@@ -16,6 +16,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         InitSplit();
         InitTabStrips();
+        InitMenu();
+        ApplyBackdrop();
+        Services.AppServices.SettingsChanged += ApplyBackdrop;
+        Closed += (_, _) => Services.AppServices.SettingsChanged -= ApplyBackdrop;
         DataContextChanged += (_, _) => ApplyKeymap();
         Services.AppServices.SettingsChanged += ApplyKeymap;
         Closed += (_, _) => Services.AppServices.SettingsChanged -= ApplyKeymap;
@@ -27,6 +31,38 @@ public partial class MainWindow : Window
             await vm.ShutdownAsync();
             Close();
         };
+    }
+
+    /// <summary>Mica on Windows 11 (when enabled): the chrome becomes transparent so the backdrop shows through,
+    /// while documents keep their solid layer. Elsewhere, or when off, everything stays solid.</summary>
+    private void ApplyBackdrop()
+    {
+        bool want = Services.AppServices.Settings.UseMica && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
+        TransparencyLevelHint = want
+            ? new[] { WindowTransparencyLevel.Mica, WindowTransparencyLevel.None }
+            : new[] { WindowTransparencyLevel.None };
+        UpdateChrome();
+    }
+
+    private void UpdateChrome()
+    {
+        bool mica = ActualTransparencyLevel == WindowTransparencyLevel.Mica;
+        if (mica)
+        {
+            Background = Avalonia.Media.Brushes.Transparent;
+            Resources["Chrome"] = Avalonia.Media.Brushes.Transparent;
+        }
+        else
+        {
+            ClearValue(BackgroundProperty);
+            Resources.Remove("Chrome");
+        }
+    }
+
+    protected override void OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ActualTransparencyLevelProperty) UpdateChrome();
     }
 
     private void ApplyKeymap()

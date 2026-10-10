@@ -5,7 +5,7 @@
              xmlns:c="using:DbMaster.App.Controls"
              x:Class="DbMaster.App.Views.ExplorerView"
              x:DataType="vm:ExplorerViewModel">
-  <Border Background="{DynamicResource Bg1}">
+  <Border Background="{DynamicResource Chrome}">
     <DockPanel>
       <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="10,8,6,6">
         <TextBlock Text="EXPLORER" Classes="section" Margin="0" VerticalAlignment="Center" />

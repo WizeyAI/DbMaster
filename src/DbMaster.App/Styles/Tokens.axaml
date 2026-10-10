@@ -64,6 +64,8 @@
   </ResourceDictionary.ThemeDictionaries>
 
   <SolidColorBrush x:Key="Bg0" Color="{DynamicResource Bg0Color}" />
+  <!-- Window chrome (menu, tabs, explorer, status bar). Transparent over Mica on Windows 11. -->
+  <SolidColorBrush x:Key="Chrome" Color="{DynamicResource Bg0Color}" />
   <SolidColorBrush x:Key="Bg1" Color="{DynamicResource Bg1Color}" />
   <SolidColorBrush x:Key="Bg2" Color="{DynamicResource Bg2Color}" />
   <SolidColorBrush x:Key="Bg3" Color="{DynamicResource Bg3Color}" />

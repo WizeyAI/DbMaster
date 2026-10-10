@@ -12,6 +12,8 @@ namespace DbMaster.App.ViewModels;
 public sealed record PaletteItem(string Title, string? Subtitle, MaterialIconKind Icon, Func<Task> Run, string? Gesture = null, int Rank = 0)
 {
     public Avalonia.Media.IBrush IconBrush { get; init; } = Icons.Brush("#8A93A3");
+    /// <summary>When set (e.g. "Tools"), the command also appears in that menu of the menu bar.</summary>
+    public string? Menu { get; init; }
 }
 
 /// <summary>Ctrl+K: jump to any table/view/function in connected databases, any connection, or any command.</summary>

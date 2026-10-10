@@ -25,6 +25,8 @@ public interface IQueryEditorHost
     void Insert(string text);
     void FocusEditor();
     int Caret { get; }
+    /// <summary>Editing commands from the menu bar (see SqlEditor.Command).</summary>
+    void EditorCommand(string name);
 }
 
 public sealed partial class MessageVm(QueryMessage m) : ObservableObject

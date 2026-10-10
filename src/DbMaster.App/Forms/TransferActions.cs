@@ -22,9 +22,9 @@ public static class TransferActions
         ViewLocator.Register<ImportDocumentViewModel>(() => new ImportDocumentView());
         CommandPaletteViewModel.CommandProviders.Add(main => new[]
         {
-            new PaletteItem("Background tasks", "Imports, exports, backups and restores", MaterialIconKind.ProgressClock, () => { OpenTasks(main); return Task.CompletedTask; }),
-            new PaletteItem("Import data…", "CSV, JSON, Excel into a table", MaterialIconKind.DatabaseImport, () => main.CurrentTarget() is { } t ? OpenImport(main, t, null, null) : Task.CompletedTask),
-            new PaletteItem("Run SQL file…", "Stream a script of any size", MaterialIconKind.FileDocumentOutline, () => main.CurrentTarget() is { } t ? RunSqlFileAsync(main, t, null) : Task.CompletedTask),
+            new PaletteItem("Background tasks", "Imports, exports, backups and restores", MaterialIconKind.ProgressClock, () => { OpenTasks(main); return Task.CompletedTask; }) with { Menu = "Tools" },
+            new PaletteItem("Import data…", "CSV, JSON, Excel into a table", MaterialIconKind.DatabaseImport, () => main.CurrentTarget() is { } t ? OpenImport(main, t, null, null) : Task.CompletedTask) with { Menu = "Tools" },
+            new PaletteItem("Run SQL file…", "Stream a script of any size", MaterialIconKind.FileDocumentOutline, () => main.CurrentTarget() is { } t ? RunSqlFileAsync(main, t, null) : Task.CompletedTask) with { Menu = "Tools" },
         });
         MainViewModel.ScriptRunnerHandler = async (main, path) => { if (main.CurrentTarget() is { } t) await RunSqlFileAsync(main, t, path); else await Dialogs.InfoAsync("Run SQL file", "Connect to a database first."); };
     }

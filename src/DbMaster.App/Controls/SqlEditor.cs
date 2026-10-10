@@ -109,6 +109,26 @@ public sealed class SqlEditor : UserControl
 
     public void FocusEditor() => _editor.TextArea.Focus();
 
+    /// <summary>Menu bar commands: undo, redo, cut, copy, paste, selectAll, find, replace, format, comment.</summary>
+    public void Command(string name)
+    {
+        switch (name)
+        {
+            case "undo": _editor.Undo(); break;
+            case "redo": _editor.Redo(); break;
+            case "cut": _editor.Cut(); break;
+            case "copy": _editor.Copy(); break;
+            case "paste": _editor.Paste(); break;
+            case "selectAll": _editor.SelectAll(); break;
+            case "find" or "replace":
+                if (_editor.SearchPanel is { } sp) { sp.IsReplaceMode = name == "replace"; sp.Open(); }
+                return;
+            case "format": FormatSql(); break;
+            case "comment": ToggleComment(); break;
+        }
+        FocusEditor();
+    }
+
     public void InsertAtCaret(string text)
     {
         _editor.Document.Insert(_editor.CaretOffset, text);

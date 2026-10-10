@@ -23,7 +23,7 @@ public static class PolishActions
             new PaletteItem("Move tab to other pane", null, MaterialIconKind.ArrowLeftRight, () => { main.MoveToOtherPaneCommand.Execute(null); return Task.CompletedTask; }),
             new PaletteItem("Focus other pane", null, MaterialIconKind.FocusFieldHorizontal, () => { main.FocusOtherPaneCommand.Execute(null); return Task.CompletedTask; }, "F6"),
             new PaletteItem("Close split", "Put all tabs back in one pane", MaterialIconKind.ViewAgendaOutline, () => { main.Unsplit(); return Task.CompletedTask; }),
-            new PaletteItem("Refresh autocomplete objects", "Reload tables, columns and functions of the current database", MaterialIconKind.Refresh, () => { RefreshCompletion(main); return Task.CompletedTask; }),
+            new PaletteItem("Refresh autocomplete objects", "Reload tables, columns and functions of the current database", MaterialIconKind.Refresh, () => { RefreshCompletion(main); return Task.CompletedTask; }) with { Menu = "Tools" },
             new PaletteItem(AppServices.Settings.WrapTabs ? "Tabs: scroll in one row" : "Tabs: wrap onto more rows", "How tabs that don't fit are shown", MaterialIconKind.Tab,
                 () => { AppServices.Settings.WrapTabs = !AppServices.Settings.WrapTabs; AppServices.ApplySettings(); return Task.CompletedTask; }),
             new PaletteItem("Keyboard shortcuts", "View and change shortcuts", MaterialIconKind.Keyboard, () => OpenSettingsAsync(main, "keys")),

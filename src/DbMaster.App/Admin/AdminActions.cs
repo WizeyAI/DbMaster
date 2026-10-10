@@ -16,7 +16,7 @@ public static class AdminActions
         Views.MainWindow.ToolbarExtensions.Insert(0, new ToolbarItem { Icon = MaterialIconKind.MonitorDashboard, Tip = "Server monitor", Click = m => _ = OpenMonitorAsync(m, m.CurrentTarget()) });
         CommandPaletteViewModel.CommandProviders.Add(main => new[]
         {
-            new PaletteItem("Server monitor", "Dashboard, activity, locks, statements, configuration", MaterialIconKind.MonitorDashboard, () => OpenMonitorAsync(main, main.CurrentTarget())),
+            new PaletteItem("Server monitor", "Dashboard, activity, locks, statements, configuration", MaterialIconKind.MonitorDashboard, () => OpenMonitorAsync(main, main.CurrentTarget())) with { Menu = "Tools" },
         });
     }
 

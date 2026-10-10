@@ -30,12 +30,12 @@ public static class AdvancedActions
         Views.MainWindow.ToolbarExtensions.Add(new ToolbarItem { Icon = MaterialIconKind.VectorLink, Tip = "Query builder", Click = m => _ = OpenQueryBuilderAsync(m, m.CurrentTarget(), SchemaFor(m)) });
         CommandPaletteViewModel.CommandProviders.Add(main => new[]
         {
-            new PaletteItem("ER diagram", "Entity relationship diagram of the current schema", MaterialIconKind.Graph, () => OpenErAsync(main, main.CurrentTarget(), SchemaFor(main))),
-            new PaletteItem("Query builder", "Build a SELECT visually", MaterialIconKind.VectorLink, () => OpenQueryBuilderAsync(main, main.CurrentTarget(), SchemaFor(main))),
-            new PaletteItem("Schema compare", "Diff two databases and generate a migration", MaterialIconKind.CompareHorizontal, () => { OpenSchemaCompare(main, main.CurrentTarget()); return Task.CompletedTask; }),
-            new PaletteItem("Data compare", "Diff the rows of two tables and synchronize them", MaterialIconKind.TableEye, () => { OpenDataCompare(main, main.CurrentTarget(), null); return Task.CompletedTask; }),
-            new PaletteItem("Notifications console", "LISTEN / NOTIFY", MaterialIconKind.BellRingOutline, () => OpenNotifyAsync(main, main.CurrentTarget())),
-            new PaletteItem("Large objects", "Browse, import and export large objects", MaterialIconKind.FileCabinet, () => OpenLargeObjectsAsync(main, main.CurrentTarget())),
+            new PaletteItem("ER diagram", "Entity relationship diagram of the current schema", MaterialIconKind.Graph, () => OpenErAsync(main, main.CurrentTarget(), SchemaFor(main))) with { Menu = "Tools" },
+            new PaletteItem("Query builder", "Build a SELECT visually", MaterialIconKind.VectorLink, () => OpenQueryBuilderAsync(main, main.CurrentTarget(), SchemaFor(main))) with { Menu = "Tools" },
+            new PaletteItem("Schema compare", "Diff two databases and generate a migration", MaterialIconKind.CompareHorizontal, () => { OpenSchemaCompare(main, main.CurrentTarget()); return Task.CompletedTask; }) with { Menu = "Tools" },
+            new PaletteItem("Data compare", "Diff the rows of two tables and synchronize them", MaterialIconKind.TableEye, () => { OpenDataCompare(main, main.CurrentTarget(), null); return Task.CompletedTask; }) with { Menu = "Tools" },
+            new PaletteItem("Notifications console", "LISTEN / NOTIFY", MaterialIconKind.BellRingOutline, () => OpenNotifyAsync(main, main.CurrentTarget())) with { Menu = "Tools" },
+            new PaletteItem("Large objects", "Browse, import and export large objects", MaterialIconKind.FileCabinet, () => OpenLargeObjectsAsync(main, main.CurrentTarget())) with { Menu = "Tools" },
         });
     }
 
