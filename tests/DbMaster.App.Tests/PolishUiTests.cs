@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -9,7 +8,6 @@ using DbMaster.App.Controls.Data;
 using DbMaster.App.Polish;
 using DbMaster.App.Services;
 using DbMaster.App.ViewModels;
-using DbMaster.Core.Ai;
 using DbMaster.Core.Settings;
 using static DbMaster.App.Tests.UiFlowTests;
 
@@ -42,7 +40,7 @@ public class PolishUiTests
             {
                 st.Section = section;
                 await WaitFor(() => true);
-                if (section.Key is "appearance" or "editor" or "grid" or "ai" or "keys") Shots.Save(w, $"settings-{section.Key}.png");
+                if (section.Key is "appearance" or "editor" or "grid" or "keys") Shots.Save(w, $"settings-{section.Key}.png");
             }
 
             AppServices.Settings.GridFontSize = 15;
@@ -82,68 +80,6 @@ public class PolishUiTests
             (AppServices.Settings.GridFontSize, AppServices.Settings.AccentColor, AppServices.Settings.Density, AppServices.Settings.NullDisplay) = saved;
             AppServices.Settings.KeyBindings.Clear();
             AppServices.ApplySettings();
-        }
-    }
-
-    private static async IAsyncEnumerable<string> FakeAnswer(string prompt, SchemaContext schema, [EnumeratorCancellation] CancellationToken ct)
-    {
-        Assert.Contains("orders", schema.Text);
-        var answer = prompt.Contains("failed")
-            ? "The column is called `total`, not `amount`.\n\n```sql\nSELECT id, total FROM shop.orders ORDER BY total DESC LIMIT 5;\n```"
-            : "This counts orders per customer.\n\n```sql\nSELECT c.name, count(o.id) AS orders\nFROM shop.customers c\nJOIN shop.orders o ON o.customer_id = c.id\nGROUP BY c.name\nORDER BY orders DESC\nLIMIT 10;\n```\n\nIt only reads data.";
-        foreach (var chunk in answer.Chunk(12))
-        {
-            await Task.Delay(5, ct);
-            yield return new string(chunk);
-        }
-    }
-
-    [AvaloniaFact]
-    public async Task Assistant_Streams_Answer_And_Inserts_Sql()
-    {
-        var profile = UiFixture.Profile();
-        if (profile == null) Assert.Skip(UiFixture.SkipReason!);
-        AppServices.Settings.RestoreSession = false;
-        Features.Register();
-        var (vm, w) = StartApp(ThemeVariant.Dark);
-        try
-        {
-            // not configured: the empty state explains how to turn it on
-            var q = vm.OpenQuery(profile, profile!.Database, "select id, amount from shop.orders order by amount desc limit 5;");
-            await WaitFor(() => q.HasConnection && q.Host != null);
-            var a = PolishActions.OpenAssistant(vm);
-            Assert.False(AssistantViewModel.IsConfigured);
-            await WaitFor(() => true);
-            Shots.Save(w, "assistant-off.png");
-
-            AssistantViewModel.TestStreamer = FakeAnswer;
-            vm.ActiveDocument = q;
-            await q.RunAsync(true);
-            await WaitFor(() => !q.IsRunning && q.HasErrors);
-            a = PolishActions.OpenAssistant(vm);
-            await a.RunAsync(AssistantTask.Fix);
-            Assert.Contains("total", a.Exchanges[^1].Sql);
-
-            a.Input = "top 10 customers by number of orders";
-            await a.RunAsync(AssistantTask.Ask);
-            var ex = a.Exchanges[^1];
-            Assert.Null(ex.Error);
-            Assert.StartsWith("SELECT c.name", ex.Sql);
-            Assert.Contains("tables", a.ContextNote);
-            await WaitFor(() => true);
-            Shots.Save(w, "assistant-answer.png");
-
-            a.UseSql(ex, replace: true, run: true);
-            Assert.Same(q, vm.ActiveDocument);
-            Assert.StartsWith("SELECT c.name", q.Host!.Text);
-            await WaitFor(() => q.Results.Count > 0 && !q.IsRunning, 20000);
-            Assert.Equal(10, q.Results[0].Source.RowCount);
-        }
-        finally
-        {
-            AssistantViewModel.TestStreamer = null;
-            await vm.ShutdownAsync();
-            w.Close();
         }
     }
 

@@ -45,7 +45,7 @@ public static class Features
         Admin.AdminActions.Register();
         // Phase 5: visual and advanced tools
         Tools.AdvancedActions.Register();
-        // Phase 6: settings, keymap, AI assistant, resilience
+        // Phase 6: settings, keymap, resilience
         Polish.PolishActions.Register();
         foreach (var m in App.Modules) m();
     }

@@ -30,7 +30,6 @@ public sealed partial class SettingsViewModel : DocumentViewModel
         new("grid", "Results grid", MaterialIconKind.Table),
         new("behavior", "Behaviour and safety", MaterialIconKind.ShieldCheckOutline),
         new("tools", "PostgreSQL tools", MaterialIconKind.Tools),
-        new("ai", "AI assistant", MaterialIconKind.Creation),
         new("keys", "Keyboard", MaterialIconKind.Keyboard),
         new("about", "About and data", MaterialIconKind.InformationOutline),
     };
@@ -48,16 +47,9 @@ public sealed partial class SettingsViewModel : DocumentViewModel
 
     public void Changed() => AppServices.ApplySettings();
 
-    public string? AiKey
-    {
-        get => SecretProtector.Unprotect(S.AiKeyProtected);
-        set { S.AiKeyProtected = string.IsNullOrWhiteSpace(value) ? null : SecretProtector.Protect(value.Trim()); Changed(); }
-    }
-
     public void ResetAll()
     {
-        var keep = (S.AiKeyProtected, S.ExplorerWidth, S.EditorSplit);
-        var d = new AppSettings { AiKeyProtected = keep.AiKeyProtected, ExplorerWidth = keep.ExplorerWidth, EditorSplit = keep.EditorSplit };
+        var d = new AppSettings { ExplorerWidth = S.ExplorerWidth, EditorSplit = S.EditorSplit };
         foreach (var p in typeof(AppSettings).GetProperties().Where(p => p.CanWrite)) p.SetValue(S, p.GetValue(d));
         Changed();
     }
@@ -104,7 +96,7 @@ public sealed class SettingsView : UserControl
     private void OnVm(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(SettingsViewModel.Section)) return;
-        if (_nav.SelectedItem != _vm!.Section) _nav.SelectedItem = _vm.Section;
+        if (!Equals(_nav.SelectedItem, _vm!.Section)) _nav.SelectedItem = _vm.Section;
         else Show();
     }
 
@@ -120,7 +112,6 @@ public sealed class SettingsView : UserControl
             case "grid": GridPage(page, vm); break;
             case "behavior": Behavior(page, vm); break;
             case "tools": ToolsPage(page, vm); break;
-            case "ai": Ai(page, vm); break;
             case "keys": Keys(page, vm); break;
             default: About(page, vm); break;
         }
@@ -220,6 +211,8 @@ public sealed class SettingsView : UserControl
         p.Children.Add(Row("Highlight current line", Toggle(s.EditorHighlightCurrentLine, v => { s.EditorHighlightCurrentLine = v; vm.Changed(); })));
         p.Children.Add(Row("Uppercase keywords", Toggle(s.UppercaseKeywords, v => { s.UppercaseKeywords = v; vm.Changed(); }), "Applies to completion and Format SQL."));
         p.Children.Add(Row("Complete while typing", Toggle(s.AutoCompleteOnType, v => { s.AutoCompleteOnType = v; vm.Changed(); }), "Ctrl+Space always opens completion."));
+        p.Children.Add(Row("Check for schema changes every", Number(s.SchemaRefreshSeconds, 0, 3600, 15, v => { s.SchemaRefreshSeconds = (int)v; vm.Changed(); }, "0 's'"),
+            "Keeps completion current when objects change outside this app. One small catalog query; 0 turns it off."));
         p.Children.Add(Header("Preview"));
         var editor = new SqlEditor { Height = 150, IsReadOnly = true, Text = "-- Orders per customer\nSELECT c.name, count(o.id) AS orders\nFROM shop.customers c\nLEFT JOIN shop.orders o ON o.customer_id = c.id\nWHERE c.created_at > now() - interval '30 days'\nGROUP BY c.name\nORDER BY 2 DESC;" };
         p.Children.Add(new Border { BorderBrush = Ui.Res("BorderBrush"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), ClipToBounds = true, Child = editor });
@@ -284,31 +277,6 @@ public sealed class SettingsView : UserControl
         Detect();
     }
 
-    private static readonly string[] Models = { "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-1" };
-    private static readonly string[] Efforts = { "low", "medium", "high", "xhigh", "max" };
-
-    private static void Ai(StackPanel p, SettingsViewModel vm)
-    {
-        var s = vm.S;
-        p.Children.Add(new Border
-        {
-            Classes = { "card" }, Padding = new Thickness(12, 10), Margin = new Thickness(0, 0, 0, 8),
-            Child = new TextBlock
-            {
-                TextWrapping = TextWrapping.Wrap, FontSize = 12.5,
-                Text = "Off by default. When on, the assistant sends your question, the SQL you ask about and (if allowed below) table and column names to the Claude API using your own API key. Row data is never sent. The key is stored encrypted for your Windows account.",
-            },
-        });
-        p.Children.Add(Row("Enable the assistant", Toggle(s.AiEnabled, v => { s.AiEnabled = v; vm.Changed(); })));
-        p.Children.Add(Row("API key", Text(vm.AiKey, v => vm.AiKey = v, 360, "sk-ant-…", password: true), "From console.anthropic.com. Saved encrypted."));
-        var model = new ComboBox { ItemsSource = Models.Contains(s.AiModel) ? Models : Models.Prepend(s.AiModel).ToArray(), SelectedItem = s.AiModel, Width = 220 };
-        model.SelectionChanged += (_, _) => { if (model.SelectedItem is string m) { s.AiModel = m; vm.Changed(); } };
-        p.Children.Add(Row("Model", model, "Claude Opus 5.5 is the default. Smaller models answer faster and cost less."));
-        p.Children.Add(Row("Effort", Choice(Efforts, Efforts.Contains(s.AiEffort) ? s.AiEffort : "medium", v => { s.AiEffort = v; vm.Changed(); }), "Higher effort thinks longer on hard queries."));
-        p.Children.Add(Row("Send schema", Toggle(s.AiSendSchema, v => { s.AiSendSchema = v; vm.Changed(); }), "Table, column and foreign key names make answers match your database."));
-        p.Children.Add(Row("API endpoint", Text(s.AiEndpoint, v => { s.AiEndpoint = v.Length == 0 ? null : v; vm.Changed(); }, 360, "https://api.anthropic.com (default)"), "Only change this for a proxy or gateway."));
-    }
-
     private static void Keys(StackPanel p, SettingsViewModel vm)
     {
         var s = vm.S;
@@ -355,7 +323,7 @@ public sealed class SettingsView : UserControl
         p.Children.Add(Header("Reset"));
         p.Children.Add(Ui.Tool(MaterialIconKind.Restore, "Reset all settings to defaults…", async () =>
         {
-            if (!await Dialogs.ConfirmAsync("Reset settings", "Restore every setting to its default? Connections, history and the AI key are kept.", "Reset", danger: true)) return;
+            if (!await Dialogs.ConfirmAsync("Reset settings", "Restore every setting to its default? Connections and history are kept.", "Reset", danger: true)) return;
             vm.ResetAll();
             p.FindAncestorOfType<SettingsView>()?.Show();
         }));

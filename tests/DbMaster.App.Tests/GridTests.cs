@@ -78,7 +78,7 @@ internal static class Shots
         var dir = Environment.GetEnvironmentVariable("DBMASTER_SCREENSHOTS");
         if (string.IsNullOrEmpty(dir)) return;
         Directory.CreateDirectory(dir);
-        w.CaptureRenderedFrame()?.Save(Path.Combine(dir, name));
+        w.CaptureRenderedFrame()?.Save(Path.Combine(dir, name), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     }
 }
 

@@ -52,7 +52,11 @@ public static class Keymap
         w.KeyBindings.Clear();
         foreach (var e in Entries)
             if (TryParse(e.Gesture, out var g) && g != null)
-                w.KeyBindings.Add(new KeyBinding { Gesture = g, Command = e.Command(vm), CommandParameter = e.Parameter });
+            {
+                var kb = new KeyBinding { Gesture = g, Command = e.Command(vm) };
+                if (e.Parameter != null) kb.CommandParameter = e.Parameter;
+                w.KeyBindings.Add(kb);
+            }
     }
 
     /// <summary>Entries whose gestures collide with another entry.</summary>

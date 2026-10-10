@@ -35,7 +35,7 @@
 | **HeidiSQL** | Tiny native binary, instant start, grid editing | Start-time budget |
 | **psql** | `\d`-style quick describe, meta commands | Quick describe panel, optional psql tab |
 
-Takeaway: the 2026 generation of tools (DataGrip 2026.1, DBeaver 26.x, pgAdmin 9.13+) all added AI assistants and MCP. We plan it as an opt-in, bring-your-own-key feature in Phase 6, never in the critical path.
+Takeaway: the 2026 generation of tools (DataGrip 2026.1, DBeaver 26.x, pgAdmin 9.13+) all added AI assistants and MCP. DbMaster deliberately ships without one: no API keys, nothing sent to third parties.
 
 ---
 
@@ -222,7 +222,6 @@ These are measured by an automated benchmark suite from Phase 0 onwards and run 
 
 ### L. Productivity
 - Command palette, global object search, favourites, recent objects and queries, pinned tabs, split editors, multiple windows, workspaces per connection, snippet library, keymap editor, themes, notifications.
-- Optional AI assistant (bring your own key: Anthropic/OpenAI/local): natural language → SQL, explain errors, optimise a query, describe a schema. Opt-in, consent before any schema or data leaves the machine, as DataGrip 2026.1 and pgAdmin 9.13 now do.
 
 ---
 
@@ -287,17 +286,16 @@ Estimates assume one full-time developer working with AI assistance; two develop
 
 ### Phase 6 — Polish, productivity and release hardening (≈ 3 weeks, then ongoing)
 - Workspaces, pinned/split tabs, multiple windows, global search, themes and keymap editor, snippet library with placeholders, notifications, accessibility pass (ARIA fallback for the canvas grid).
-- Optional AI assistant (opt-in, bring-your-own-key).
 - Performance regression suite gating releases; opt-in crash reporting; code signing; winget; stable/beta update channels; portable zip; documentation and onboarding tour.
 
 **Exit:** 1.0 release.
 
-**Delivered:** settings with live apply (theme, accent, density, editor and grid fonts, NULL display, safety, pg tools detection, data folder), remappable window shortcuts with conflict detection, opt-in bring-your-own-key AI assistant on the official Anthropic SDK (natural language to SQL with schema context, explain, fix last error, optimize; streaming; cached schema prefix; server-side refusal fallback), live status bar, screen-reader names for icon buttons and custom-drawn controls, resilience against unexpected UI errors (logged, app keeps running), startup-time check in the test suite, portable 1.0 build. Not done, by decision: installer, code signing, winget and update channels (portable zip only at this stage), workspaces (backlog).
+**Delivered:** settings with live apply (theme, accent, density, editor and grid fonts, NULL display, safety, pg tools detection, data folder), remappable window shortcuts with conflict detection, live status bar, screen-reader names for icon buttons and custom-drawn controls, resilience against unexpected UI errors (logged, app keeps running), startup-time check in the test suite, portable 1.0 build. Not done, by decision: AI assistant (built, then removed on request), installer, code signing, winget and update channels (portable zip only at this stage), workspaces (backlog).
 
 **Added after 1.0:** split editor — two panes side by side or stacked, per-pane tab strips, move tabs between panes without losing editor text or results, F6 to switch panes, layout and ratio restored with the session.
 
 ### Backlog (after 1.0)
-macOS/Linux builds · ARM64 Windows · plugin API · encrypted team sync of connection profiles · scheduled backups via Windows Task Scheduler · an MCP server so AI agents can use the app's connections with consent.
+macOS/Linux builds · ARM64 Windows · plugin API · encrypted team sync of connection profiles · scheduled backups via Windows Task Scheduler.
 
 ### Timeline summary
 

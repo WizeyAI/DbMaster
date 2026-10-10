@@ -122,43 +122,144 @@ public sealed class ServerRegistry
     }
 }
 
-/// <summary>Schema snapshots per (server, database), loaded in the background and refreshed after DDL.</summary>
+/// <summary>
+/// Schema snapshots per (server, database) for autocomplete, "go to object" and the tools. Readers always get
+/// the last good snapshot at once; reloads run in the background (after DDL, or when the periodic check sees
+/// that the catalog changed) and swap the new snapshot in when done, so completion never waits on the network
+/// and never goes blank while a reload is in flight.
+/// </summary>
 public sealed class SchemaCacheRegistry
 {
-    private readonly ConcurrentDictionary<(string, string), Task<SchemaCache>> _tasks = new();
+    private sealed class Entry(ServerSession server, string database)
+    {
+        public ServerSession Server = server;
+        public readonly string Database = database;
+        public volatile SchemaCache? Current;
+        public Task<SchemaCache> Pending = null!;
+        public int Version;
+        public long LastUsed = Environment.TickCount64, LastChecked = Environment.TickCount64;
+        public int Checking;
+    }
+
+    private readonly ConcurrentDictionary<(string, string), Entry> _entries = new();
+    private Timer? _timer;
+
+    /// <summary>Raised (on a background thread) when a snapshot is loaded or replaced.</summary>
     public event Action<string, string>? Loaded;
 
-    public SchemaCache? TryGet(ServerSession server, string database)
-    {
-        var t = GetAsync(server, database);
-        return t.IsCompletedSuccessfully ? t.Result : null;
-    }
+    /// <summary>Databases whose cache was not used for this long are no longer checked for changes.</summary>
+    public TimeSpan IdleAfter { get; set; } = TimeSpan.FromMinutes(15);
 
+    public SchemaCache? TryGet(ServerSession server, string database) => Use(server, database).Current;
+
+    /// <summary>The newest snapshot: an in-flight reload if there is one, otherwise the current snapshot.</summary>
     public Task<SchemaCache> GetAsync(ServerSession server, string database)
     {
-        var key = (server.Profile.Id, database);
-        var task = _tasks.GetOrAdd(key, _ => Load(server, database));
-        if (task.IsFaulted) { _tasks.TryRemove(key, out _); task = _tasks.GetOrAdd(key, _ => Load(server, database)); }
-        return task;
+        var e = Use(server, database);
+        lock (e)
+        {
+            if (e.Pending.IsFaulted || e.Pending.IsCanceled)
+            {
+                if (e.Current != null) return Task.FromResult(e.Current);
+                StartLoad(e);
+            }
+            return e.Pending;
+        }
     }
 
-    private async Task<SchemaCache> Load(ServerSession server, string database)
+    private Entry Use(ServerSession server, string database)
     {
-        var c = await SchemaCache.LoadAsync(server, database);
-        Loaded?.Invoke(server.Profile.Id, database);
+        var e = _entries.GetOrAdd((server.Profile.Id, database), _ =>
+        {
+            var n = new Entry(server, database);
+            StartLoad(n);
+            return n;
+        });
+        e.Server = server; // a reconnect creates a new session for the same profile
+        e.LastUsed = Environment.TickCount64;
+        if (_timer == null) EnsureTimer();
+        return e;
+    }
+
+    private void StartLoad(Entry e)
+    {
+        lock (e)
+        {
+            int version = ++e.Version;
+            e.Pending = LoadAsync(e, version);
+        }
+    }
+
+    private async Task<SchemaCache> LoadAsync(Entry e, int version)
+    {
+        // off the caller's context: the result is shared by every tab and tool that asks for it
+        var c = await SchemaCache.LoadAsync(e.Server, e.Database).ConfigureAwait(false);
+        lock (e)
+        {
+            if (version != e.Version) return c; // a newer reload was started; it decides what is current
+            e.Current = c;
+            e.LastChecked = Environment.TickCount64;
+        }
+        Loaded?.Invoke(e.Server.Profile.Id, e.Database);
         return c;
     }
 
-    public void Invalidate(ServerSession server, string database)
+    /// <summary>Reloads in the background; readers keep the previous snapshot until the new one is ready.</summary>
+    public void Invalidate(ServerSession server, string database) => StartLoad(Use(server, database));
+
+    /// <summary>
+    /// Cheap check (one small catalog query) that reloads the snapshot only if objects changed, e.g. because
+    /// another tool or colleague ran DDL. Returns true when a reload was started.
+    /// </summary>
+    public async Task<bool> CheckForChangesAsync(ServerSession server, string database)
     {
-        _tasks.TryRemove((server.Profile.Id, database), out _);
-        _ = GetAsync(server, database);
+        if (!_entries.TryGetValue((server.Profile.Id, database), out var e)) return false;
+        return await CheckAsync(e).ConfigureAwait(false);
     }
 
-    public IEnumerable<string> DatabasesFor(string profileId) => _tasks.Keys.Where(k => k.Item1 == profileId).Select(k => k.Item2).ToList();
+    private async Task<bool> CheckAsync(Entry e)
+    {
+        if (Interlocked.Exchange(ref e.Checking, 1) == 1) return false;
+        try
+        {
+            var current = e.Current;
+            if (current == null || !e.Pending.IsCompleted) return false;
+            var fp = await SchemaCache.FingerprintAsync(e.Server, e.Database).ConfigureAwait(false);
+            e.LastChecked = Environment.TickCount64;
+            if (fp == current.Fingerprint) return false;
+            StartLoad(e);
+            return true;
+        }
+        catch
+        {
+            return false; // offline or busy: try again next round, keep the snapshot we have
+        }
+        finally { Volatile.Write(ref e.Checking, 0); }
+    }
+
+    private void EnsureTimer()
+    {
+        lock (_entries)
+            _timer ??= new Timer(_ => _ = TickAsync(), null, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
+    }
+
+    private async Task TickAsync()
+    {
+        int every = AppServices.Settings.SchemaRefreshSeconds;
+        if (every <= 0) return;
+        long now = Environment.TickCount64;
+        foreach (var e in _entries.Values)
+        {
+            if (now - e.LastUsed > IdleAfter.TotalMilliseconds) continue;
+            if (now - e.LastChecked < every * 1000L) continue;
+            await CheckAsync(e).ConfigureAwait(false);
+        }
+    }
+
+    public IEnumerable<string> DatabasesFor(string profileId) => _entries.Keys.Where(k => k.Item1 == profileId).Select(k => k.Item2).ToList();
 
     public void InvalidateServer(string profileId)
     {
-        foreach (var k in _tasks.Keys.Where(k => k.Item1 == profileId).ToList()) _tasks.TryRemove(k, out _);
+        foreach (var k in _entries.Keys.Where(k => k.Item1 == profileId).ToList()) _entries.TryRemove(k, out _);
     }
 }

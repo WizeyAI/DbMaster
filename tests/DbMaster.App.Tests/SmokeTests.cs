@@ -13,6 +13,6 @@ public class SmokeTests
         var frame = w.CaptureRenderedFrame();
         Assert.NotNull(frame);
         var dir = Environment.GetEnvironmentVariable("DBMASTER_SCREENSHOTS");
-        if (!string.IsNullOrEmpty(dir)) { Directory.CreateDirectory(dir); frame!.Save(Path.Combine(dir, "smoke.png")); }
+        if (!string.IsNullOrEmpty(dir)) { Directory.CreateDirectory(dir); frame!.Save(Path.Combine(dir, "smoke.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
     }
 }

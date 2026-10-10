@@ -29,7 +29,7 @@ public interface IQueryEditorHost
 
 public sealed partial class MessageVm(QueryMessage m) : ObservableObject
 {
-    public QueryMessage Message { get; } = m;
+    public QueryMessage Message => m;
     public string Time => m.Time.ToString("HH:mm:ss");
     public string Text => m.Text;
     public string? Detail => string.Join("\n", new[] { m.Detail is { } d ? "DETAIL: " + d : null, m.Hint is { } h ? "HINT: " + h : null, m.Where is { } w ? "CONTEXT: " + w : null, m.SqlState is { } s && m.Level == MessageLevel.Error ? "SQLSTATE: " + s : null }.Where(x => x != null));
@@ -218,6 +218,14 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
     }
 
     public SchemaCache? Schema => Server != null && Database != null ? AppServices.Caches.TryGet(Server, Database) : null;
+
+    /// <summary>Waits for the first snapshot (only slow right after connecting); null without a connection or on error.</summary>
+    public async Task<SchemaCache?> LoadSchemaAsync()
+    {
+        if (Server == null || Database == null) return null;
+        try { return await AppServices.Caches.GetAsync(Server, Database); }
+        catch { return null; }
+    }
     public override string? StatusText => Profile == null ? null : $"{Profile.Name} · {Database} · PostgreSQL {Server?.ServerVersion.Major}.{Server?.ServerVersion.Minor}";
 
     // ------------------------------------------------------------------ execution
@@ -263,7 +271,7 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
         {
             await Task.Run(() => _session!.ExecuteAsync($"EXPLAIN ({opts}) {sql}", sink, new ExecOptions { MaxRows = 10 }, ct), ct);
         }
-        finally { IsBusy = false; StatusMessage = null; }
+        finally { IsBusy = false; StatusMessage = "Ready"; }
         var err = sink.Messages.FirstOrDefault(m => m.Level == MessageLevel.Error);
         if (err != null) return (null, err.Text + (err.Detail != null ? "\n" + err.Detail : ""));
         var json = sink.Results.FirstOrDefault()?.Rows.FirstOrDefault()?[0];

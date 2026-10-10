@@ -20,6 +20,8 @@ public sealed class AppSettings
     public bool EditorHighlightCurrentLine { get; set; } = true;
     public bool UppercaseKeywords { get; set; } = true;
     public bool AutoCompleteOnType { get; set; } = true;
+    /// <summary>How often open databases are checked for new or changed objects (0 = only after DDL from this app).</summary>
+    public int SchemaRefreshSeconds { get; set; } = 60;
     public int TabSize { get; set; } = 4;
 
     public int MaxRowsInEditor { get; set; } = 100_000;
@@ -34,16 +36,6 @@ public sealed class AppSettings
     public bool ExactCountsByDefault { get; set; }
 
     public string? PgToolsPath { get; set; }
-
-    // Optional AI assistant (off by default, bring your own key).
-    public bool AiEnabled { get; set; }
-    public string AiProvider { get; set; } = "Anthropic";
-    public string AiModel { get; set; } = "claude-opus-5-5";
-    /// <summary>low, medium, high, xhigh or max. Medium keeps answers quick for interactive use.</summary>
-    public string AiEffort { get; set; } = "medium";
-    public string? AiEndpoint { get; set; }
-    public string? AiKeyProtected { get; set; }
-    public bool AiSendSchema { get; set; } = true;
 
     public Dictionary<string, string> KeyBindings { get; set; } = new();
     public double ExplorerWidth { get; set; } = 290;

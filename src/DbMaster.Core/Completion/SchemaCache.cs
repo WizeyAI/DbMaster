@@ -20,6 +20,8 @@ public sealed class SchemaCache
 {
     public string Database { get; init; } = "";
     public DateTime LoadedAt { get; init; } = DateTime.Now;
+    /// <summary>Catalog change marker at load time; see <see cref="FingerprintAsync"/>.</summary>
+    public string Fingerprint { get; init; } = "";
     public List<string> Schemas { get; init; } = new();
     public List<string> SearchPath { get; init; } = new() { "public" };
     public List<CachedRelation> Relations { get; init; } = new();
@@ -34,6 +36,7 @@ public sealed class SchemaCache
         var cat = new CatalogService(server, database);
         return await cat.WithConnAsync(async c =>
         {
+            var fingerprint = await FingerprintAsync(c, ct);
             var schemas = await Db.QueryAsync(c, "select nspname from pg_namespace where nspname not like 'pg_toast%' and nspname not like 'pg_temp%' order by 1", r => r.S(0), ct);
             var sp = await Db.QueryAsync(c, "select unnest(current_schemas(true))::text", r => r.S(0), ct);
             var rels = await Db.QueryAsync(c, @"
@@ -68,10 +71,33 @@ where t.typtype in ('b','e','d','r','m','c') and (t.typrelid = 0 or (select relk
             var fks = await new CatalogService(server, database).ListForeignKeysAsync(ct);
             return new SchemaCache
             {
-                Database = database, Schemas = schemas, SearchPath = sp, Relations = rels, Functions = funcs, Types = types, ForeignKeys = fks,
+                Database = database, Fingerprint = fingerprint, Schemas = schemas, SearchPath = sp, Relations = rels, Functions = funcs, Types = types, ForeignKeys = fks,
             };
         }, ct);
     }
+
+    // Row count and newest xmin of each catalog the snapshot reads. Any CREATE, ALTER, DROP or RENAME
+    // inserts or rewrites a catalog row with a newer transaction id (VACUUM/ANALYZE update in place and do
+    // not), so this changes exactly when a reload is worth it. Temporary objects are left out so sessions
+    // that churn temp tables do not cause reloads. search_path is per connection (pooled connections can
+    // differ), so it is not part of the marker. One round trip, a few milliseconds on typical catalogs.
+    private const string FingerprintSql = @"
+with tmp as (select oid from pg_namespace where nspname like 'pg\_temp\_%' or nspname like 'pg\_toast\_temp\_%'),
+rel as (select oid, xmin from pg_class where relnamespace not in (select oid from tmp))
+select concat_ws(':',
+  (select count(*) || '/' || coalesce(max(xmin::text::bigint), 0) from rel),
+  (select count(*) || '/' || coalesce(max(a.xmin::text::bigint), 0) from pg_attribute a join rel on rel.oid = a.attrelid where a.attnum > 0),
+  (select count(*) || '/' || coalesce(max(xmin::text::bigint), 0) from pg_proc),
+  (select count(*) || '/' || coalesce(max(xmin::text::bigint), 0) from pg_namespace where oid not in (select oid from tmp)),
+  (select count(*) || '/' || coalesce(max(xmin::text::bigint), 0) from pg_type where typnamespace not in (select oid from tmp)),
+  (select count(*) || '/' || coalesce(max(xmin::text::bigint), 0) from pg_constraint where contype = 'f'),
+  (select count(*) || '/' || coalesce(max(xmin::text::bigint), 0) from pg_description))";
+
+    public static async Task<string> FingerprintAsync(Npgsql.NpgsqlConnection c, CancellationToken ct = default) =>
+        (await Db.QueryAsync(c, FingerprintSql, r => r.S(0), ct))[0];
+
+    public static Task<string> FingerprintAsync(ServerSession server, string database, CancellationToken ct = default) =>
+        new CatalogService(server, database).WithConnAsync(c => FingerprintAsync(c, ct), ct);
 
     private Dictionary<string, List<CachedRelation>> ByName => _byName ??= Relations
         .GroupBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);

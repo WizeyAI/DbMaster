@@ -35,13 +35,15 @@ public sealed class SqlEditor : UserControl
 
     /// <summary>Supplies the schema snapshot for completion (may return null while loading).</summary>
     public Func<SchemaCache?>? SchemaProvider { get; set; }
+    /// <summary>Loads the snapshot when it is not there yet, so Ctrl+Space right after connecting still lists objects.</summary>
+    public Func<Task<SchemaCache?>>? SchemaLoader { get; set; }
 
     public event EventHandler? RunStatementRequested;   // Ctrl+Enter
     public event EventHandler? RunAllRequested;         // Ctrl+Shift+Enter / F5
     public event EventHandler? ExplainRequested;        // Ctrl+E
     public event EventHandler? CancelRequested;
     public event EventHandler? SaveRequested;
-    public new event EventHandler? TextChanged;
+    public event EventHandler? TextChanged;
 
     public SqlEditor()
     {
@@ -191,7 +193,7 @@ public sealed class SqlEditor : UserControl
             case Key.E when ctrl && !shift:
                 ExplainRequested?.Invoke(this, EventArgs.Empty); e.Handled = true; break;
             case Key.Space when ctrl:
-                ShowCompletion(force: true); e.Handled = true; break;
+                _ = ShowCompletionAsync(); e.Handled = true; break;
             case Key.F when ctrl && shift:
             case Key.L when ctrl && alt:
                 FormatSql(); e.Handled = true; break;
@@ -372,9 +374,31 @@ public sealed class SqlEditor : UserControl
         return text.Count(c => c == '\'') % 2 == 1;
     }
 
-    public void ShowCompletion(bool force)
+    /// <summary>Labels in the open completion list (empty when closed).</summary>
+    public IReadOnlyList<string> CompletionLabels => _completion?.CompletionList.CompletionData.Select(d => d.Text).ToList() ?? new List<string>();
+
+    /// <summary>
+    /// Ctrl+Space. Completion reads the in-memory snapshot, so this is instant; only if the snapshot has not
+    /// arrived yet (first seconds after connecting) does it wait briefly for it, without blocking typing.
+    /// </summary>
+    public async Task ShowCompletionAsync()
     {
-        var result = CompletionEngine.Complete(Text, _editor.CaretOffset, SchemaProvider?.Invoke(), AppServices.Settings.UppercaseKeywords);
+        if (SchemaProvider?.Invoke() == null && SchemaLoader != null)
+        {
+            int caret = _editor.CaretOffset, length = _editor.Document.TextLength;
+            var load = SchemaLoader();
+            await Task.WhenAny(load, Task.Delay(3000));
+            if (_editor.CaretOffset != caret || _editor.Document.TextLength != length) return; // user moved on
+            if (load.IsCompletedSuccessfully && load.Result != null) { ShowCompletion(true, load.Result); return; }
+        }
+        ShowCompletion(force: true);
+    }
+
+    public void ShowCompletion(bool force) => ShowCompletion(force, SchemaProvider?.Invoke());
+
+    private void ShowCompletion(bool force, SchemaCache? schema)
+    {
+        var result = CompletionEngine.Complete(Text, _editor.CaretOffset, schema, AppServices.Settings.UppercaseKeywords);
         var items = result.Items;
         if (items.Count == 0) return;
         if (!force && result.ReplaceLength > 0 && items.Count == 1 && string.Equals(items[0].Label, Text.Substring(result.ReplaceStart, result.ReplaceLength), StringComparison.OrdinalIgnoreCase)) return;

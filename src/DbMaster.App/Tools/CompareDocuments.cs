@@ -22,7 +22,7 @@ namespace DbMaster.App.Tools;
 
 public sealed partial class DiffItemVm(SchemaDifference d) : ObservableObject
 {
-    public SchemaDifference Diff { get; } = d;
+    public SchemaDifference Diff => d;
     public string Kind => d.Kind;
     public string Name => d.Name;
     public string StatusText => d.Status switch { DiffStatus.OnlyInSource => "Create", DiffStatus.OnlyInTarget => "Drop", DiffStatus.Different => "Alter", _ => "Same" };

@@ -3,6 +3,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using DbMaster.App.Controls.Data;
 using DbMaster.App.ViewModels;
+using DbMaster.Core.Completion;
 
 namespace DbMaster.App.Views;
 
@@ -22,6 +23,7 @@ public partial class QueryDocumentView : UserControl, IQueryEditorHost
         Editor.TextChanged += (_, _) => { if (!_loadingText && _vm != null) _vm.IsDirty = _vm.FilePath != null || _vm.IsDirty; };
         Editor.CaretMoved += (_, _) => { var (l, c) = Editor.CaretPosition; CaretText.Text = $"Ln {l}, Col {c}"; };
         Editor.SchemaProvider = () => _vm?.Schema;
+        Editor.SchemaLoader = () => _vm?.LoadSchemaAsync() ?? Task.FromResult<SchemaCache?>(null);
         Grid.HeaderClicked += (_, e) => { if (_vm?.SelectedResult is { IsEditing: false } r) r.HeaderClicked(e.Column); };
         Grid.CellDoubleClicked += async (_, e) =>
         {
@@ -71,7 +73,7 @@ public partial class QueryDocumentView : UserControl, IQueryEditorHost
     {
         var src = Grid.Source;
         if (src == null || row < 0 || col < 0) return;
-        CellViewer.Show(src.Columns[col], src.GetCell(row, col), editable: false);
+        _ = CellViewer.Show(src.Columns[col], src.GetCell(row, col), editable: false);
     }
 
     private void OnFormatClick(object? sender, RoutedEventArgs e) => Editor.FormatSql();

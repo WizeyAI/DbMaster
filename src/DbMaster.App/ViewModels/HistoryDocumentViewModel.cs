@@ -9,7 +9,7 @@ namespace DbMaster.App.ViewModels;
 
 public sealed partial class HistoryItemVm(HistoryEntry e) : ObservableObject
 {
-    public HistoryEntry Entry { get; } = e;
+    public HistoryEntry Entry => e;
     public string When => e.Time.Date == DateTime.Today ? e.Time.ToString("HH:mm:ss") : e.Time.ToString("yyyy-MM-dd HH:mm");
     public string Sql => e.Sql.Length > 400 ? e.Sql[..400] + "…" : e.Sql;
     public string OneLine => System.Text.RegularExpressions.Regex.Replace(Sql, @"\s+", " ");

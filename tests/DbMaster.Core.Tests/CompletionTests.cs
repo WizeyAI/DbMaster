@@ -27,6 +27,40 @@ public class CompletionTests(TestDb db) : IClassFixture<TestDb>, IAsyncLifetime
     }
 
     [Fact]
+    public async Task Fingerprint_Changes_On_Ddl_Only()
+    {
+        db.RequireServer();
+        async Task<string> Fp() => await SchemaCache.FingerprintAsync(db.Server, db.Database);
+        var before = await Fp();
+        Assert.False(string.IsNullOrEmpty(_cache.Fingerprint));
+
+        // data changes, statistics and temp tables are not schema changes
+        await db.ExecAsync("insert into shop.customers(name, email) values ('fp', 'fp@example.com'); analyze shop.customers; delete from shop.customers where email = 'fp@example.com'");
+        await using (var c = await db.Server.OpenConnectionAsync(db.Database))
+        {
+            await using (var cmd = new Npgsql.NpgsqlCommand("create temp table scratch(a int, b text)", c)) await cmd.ExecuteNonQueryAsync();
+            Assert.Equal(before, await Fp());
+        }
+
+        await db.ExecAsync("create table public.fp_probe(id int)");
+        var created = await Fp();
+        Assert.NotEqual(before, created);
+        await db.ExecAsync("alter table public.fp_probe add column note text");
+        var altered = await Fp();
+        Assert.NotEqual(created, altered);
+        await db.ExecAsync("comment on table public.fp_probe is 'probe'");
+        var commented = await Fp();
+        Assert.NotEqual(altered, commented);
+        await db.ExecAsync("alter table public.fp_probe rename to fp_probe2");
+        Assert.NotEqual(commented, await Fp());
+
+        var reloaded = await SchemaCache.LoadAsync(db.Server, db.Database);
+        Assert.Equal(await Fp(), reloaded.Fingerprint);
+        Assert.Contains(reloaded.Relations, r => r.Name == "fp_probe2" && r.Columns.Any(c => c.Name == "note"));
+        await db.ExecAsync("drop table public.fp_probe2");
+    }
+
+    [Fact]
     public void Suggests_Tables_After_From()
     {
         db.RequireServer();

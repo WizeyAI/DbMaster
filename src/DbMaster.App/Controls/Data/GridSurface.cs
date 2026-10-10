@@ -16,6 +16,7 @@ public sealed class GridSurface : Control
     private double _h, _v;
     private int _anchorRow = -1, _anchorCol = -1, _focusRow = -1, _focusCol = -1;
     private bool _wholeRowSelect;
+    private List<int>? _pickedCols; // non-adjacent columns picked with Ctrl+click, sorted
     private double[] _x = Array.Empty<double>(); // left edge (unscrolled) of each column
     private double _charW = 7;
     private bool _metricsValid;
@@ -59,8 +60,49 @@ public sealed class GridSurface : Control
             if (_focusRow < 0 || Src == null) return (-1, -1, -1, -1);
             int c0 = Math.Min(_anchorCol, _focusCol), c1 = Math.Max(_anchorCol, _focusCol);
             if (_wholeRowSelect) { c0 = 0; c1 = Src.Columns.Count - 1; }
+            else if (_pickedCols != null) { c0 = _pickedCols[0]; c1 = _pickedCols[^1]; }
             return (Math.Min(_anchorRow, _focusRow), c0, Math.Max(_anchorRow, _focusRow), c1);
         }
+    }
+
+    /// <summary>Selected columns in view order; not necessarily adjacent when picked with Ctrl+click.</summary>
+    public IReadOnlyList<int> SelectedColumns
+    {
+        get
+        {
+            var s = SelectionRect;
+            if (s.r0 < 0) return Array.Empty<int>();
+            if (_pickedCols != null && !_wholeRowSelect) return _pickedCols.ToArray();
+            return Enumerable.Range(s.c0, s.c1 - s.c0 + 1).ToArray();
+        }
+    }
+
+    private bool ColSelected(int c) => _pickedCols == null || _wholeRowSelect || _pickedCols.BinarySearch(c) >= 0;
+
+    /// <summary>
+    /// Ctrl+click: adds the column to the selection, or removes it if already there. A header click selects
+    /// whole columns; a cell click keeps the current rows, so "rows 3-10 of columns A and D" is two clicks.
+    /// </summary>
+    public void ToggleColumn(int c, bool allRows)
+    {
+        var src = Src;
+        if (src == null || src.RowCount == 0 || c < 0 || c >= src.Columns.Count) return;
+        var s = SelectionRect;
+        if (_pickedCols == null)
+        {
+            bool keep = s.r0 >= 0 && !_wholeRowSelect && (!allRows || (s.r0 == 0 && s.r1 == src.RowCount - 1));
+            _pickedCols = keep ? Enumerable.Range(s.c0, s.c1 - s.c0 + 1).ToList() : new List<int>();
+            if (s.r0 < 0) _anchorRow = _focusRow = 0;
+        }
+        _wholeRowSelect = false;
+        int i = _pickedCols.BinarySearch(c);
+        if (i < 0) _pickedCols.Insert(~i, c);
+        else if (_pickedCols.Count > 1) _pickedCols.RemoveAt(i);
+        if (allRows) { _anchorRow = 0; _focusRow = src.RowCount - 1; }
+        _anchorCol = _pickedCols[0];
+        _focusCol = i < 0 ? c : _pickedCols[Math.Min(Math.Max(0, i), _pickedCols.Count - 1)];
+        _host.RaiseCurrent(_focusRow, _focusCol);
+        InvalidateVisual();
     }
 
     // ------------------------------------------------------------------ metrics
@@ -105,6 +147,7 @@ public sealed class GridSurface : Control
         if (Src != null && Src.RowCount > 0 && Src.Columns.Count > 0) { _anchorRow = _focusRow = 0; _anchorCol = _focusCol = 0; }
         else { _anchorRow = _focusRow = _anchorCol = _focusCol = -1; }
         _wholeRowSelect = false;
+        _pickedCols = null;
         InvalidateVisual();
     }
 
@@ -337,7 +380,7 @@ public sealed class GridSurface : Control
             double x = xBase + _x[c];
             double w = _x[c + 1] - _x[c];
             var col = src.Columns[c];
-            bool selected = sel.r0 >= 0 && r >= sel.r0 && r <= sel.r1 && c >= sel.c0 && c <= sel.c1;
+            bool selected = sel.r0 >= 0 && r >= sel.r0 && r <= sel.r1 && c >= sel.c0 && c <= sel.c1 && ColSelected(c);
             var st = rowState == CellState.Normal ? src.GetCellState(r, c) : rowState;
             if (selected) ctx.FillRectangle(p.Sel, new Rect(x, y, w, rh));
             else if (st == CellState.Modified) ctx.FillRectangle(p.Modified, new Rect(x, y, w, rh));
@@ -361,7 +404,7 @@ public sealed class GridSurface : Control
     {
         double w = _x[c + 1] - _x[c];
         double hh = HeaderHeight;
-        if (sel.r0 >= 0 && c >= sel.c0 && c <= sel.c1) ctx.FillRectangle(p.Sel, new Rect(x, 0, w, hh));
+        if (sel.r0 >= 0 && c >= sel.c0 && c <= sel.c1 && ColSelected(c)) ctx.FillRectangle(p.Sel, new Rect(x, 0, w, hh));
         double left = x + 8;
         if (col.IsKey || col.IsForeignKey)
         {
@@ -489,12 +532,7 @@ public sealed class GridSurface : Control
             if (c >= 0 && props.IsLeftButtonPressed)
             {
                 if (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta))
-                {
-                    // select whole column
-                    _wholeRowSelect = false;
-                    _anchorRow = 0; _focusRow = src.RowCount - 1; _anchorCol = _focusCol = c;
-                    InvalidateVisual();
-                }
+                    ToggleColumn(c, allRows: true); // whole columns, adjacent or not
                 else _host.RaiseHeaderClicked(c, e.KeyModifiers);
             }
             else if (pt.X < GutterWidth && props.IsLeftButtonPressed) SelectAllCells();
@@ -504,8 +542,10 @@ public sealed class GridSurface : Control
         int r = RowAt(pt.Y);
         if (r < 0) return;
         bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        bool ctrlKey = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
         if (pt.X < GutterWidth)
         {
+            _pickedCols = null;
             if (!(props.IsRightButtonPressed && SelectionRect.r0 <= r && r <= SelectionRect.r1 && _wholeRowSelect))
             {
                 _wholeRowSelect = true;
@@ -520,11 +560,13 @@ public sealed class GridSurface : Control
             int c = ColumnAt(pt.X, out _);
             if (c < 0) return;
             var s = SelectionRect;
-            bool insideSel = s.r0 >= 0 && r >= s.r0 && r <= s.r1 && c >= s.c0 && c <= s.c1;
+            bool insideSel = s.r0 >= 0 && r >= s.r0 && r <= s.r1 && c >= s.c0 && c <= s.c1 && ColSelected(c);
             if (props.IsRightButtonPressed && insideSel) { /* keep selection for context menu */ }
+            else if (ctrlKey && props.IsLeftButtonPressed) { ToggleColumn(c, allRows: false); return; }
             else
             {
                 _wholeRowSelect = false;
+                _pickedCols = null;
                 if (!shift) { _anchorRow = r; _anchorCol = c; }
                 _focusRow = r; _focusCol = c;
                 if (e.ClickCount == 2 && props.IsLeftButtonPressed)
@@ -612,6 +654,7 @@ public sealed class GridSurface : Control
         if (rows == 0) return;
         r = Math.Clamp(r, 0, rows - 1);
         c = Math.Clamp(c, 0, cols - 1);
+        _pickedCols = null;
         if (shift) { _focusRow = r; _focusCol = c; }
         else { _anchorRow = _focusRow = r; _anchorCol = _focusCol = c; _wholeRowSelect = false; }
         EnsureVisible(r, c);
@@ -636,6 +679,7 @@ public sealed class GridSurface : Control
         row = Math.Clamp(row, 0, src.RowCount - 1);
         col = Math.Clamp(col, 0, src.Columns.Count - 1);
         if (!extend) { _anchorRow = row; _anchorCol = col; _wholeRowSelect = false; }
+        _pickedCols = null;
         _focusRow = row; _focusCol = col;
         if (scroll) EnsureVisible(row, col);
         _host.RaiseCurrent(row, col);
@@ -648,6 +692,7 @@ public sealed class GridSurface : Control
         if (src == null || src.RowCount == 0) return;
         _anchorRow = 0; _anchorCol = 0; _focusRow = src.RowCount - 1; _focusCol = src.Columns.Count - 1;
         _wholeRowSelect = false;
+        _pickedCols = null;
         InvalidateVisual();
     }
 
@@ -656,7 +701,8 @@ public sealed class GridSurface : Control
         var src = Src;
         if (src == null) return;
         RecomputeGutter();
-        if (src.RowCount == 0) { _anchorRow = _focusRow = -1; return; }
+        if (src.RowCount == 0) { _anchorRow = _focusRow = -1; _pickedCols = null; return; }
+        if (_pickedCols != null && _pickedCols[^1] >= src.Columns.Count) _pickedCols = null;
         if (_focusRow < 0 && src.Columns.Count > 0) { _anchorRow = _focusRow = 0; _anchorCol = _focusCol = 0; }
         _focusRow = Math.Min(_focusRow, src.RowCount - 1);
         _anchorRow = Math.Min(_anchorRow, src.RowCount - 1);
@@ -719,14 +765,14 @@ public sealed class GridSurface : Control
         menu.Items.Add(Item("Copy with headers", () => _ = _host.CopyAsync(TextFormat.Tsv, true, _wholeRowSelect), "Ctrl+Shift+C"));
         var copyAs = new MenuItem { Header = "Copy as".Replace("_", "__") };
         copyAs.Items.Add(Item("CSV", () => _ = _host.CopyAsync(TextFormat.Csv, true, _wholeRowSelect)));
-        copyAs.Items.Add(Item("JSON", () => _ = _host.CopyAsync(TextFormat.Json, true, true)));
-        copyAs.Items.Add(Item("SQL INSERT", () => _ = _host.CopyAsync(TextFormat.SqlInsert, true, true)));
+        // JSON and INSERT copy whole rows unless the user picked columns with Ctrl+click
+        copyAs.Items.Add(Item("JSON", () => _ = _host.CopyAsync(TextFormat.Json, true, _pickedCols == null)));
+        copyAs.Items.Add(Item("SQL INSERT", () => _ = _host.CopyAsync(TextFormat.SqlInsert, true, _pickedCols == null)));
         copyAs.Items.Add(Item("Markdown", () => _ = _host.CopyAsync(TextFormat.Markdown, true, _wholeRowSelect)));
         copyAs.Items.Add(Item("HTML", () => _ = _host.CopyAsync(TextFormat.Html, true, _wholeRowSelect)));
         copyAs.Items.Add(Item("Column names", async () =>
         {
-            var (c0, c1) = (SelectionRect.c0, SelectionRect.c1);
-            var names = string.Join(", ", Enumerable.Range(c0, c1 - c0 + 1).Select(i => DbMaster.Core.Sql.Ident.Quote(src.Columns[i].Name)));
+            var names = string.Join(", ", SelectedColumns.Select(i => DbMaster.Core.Sql.Ident.Quote(src.Columns[i].Name)));
             var cb = TopLevel.GetTopLevel(this)?.Clipboard;
             if (cb != null) await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(cb, names);
         }));

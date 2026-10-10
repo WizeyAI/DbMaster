@@ -103,6 +103,10 @@ public sealed class DataGridView : Avalonia.Controls.Grid
     public int CurrentRow => _surface.FocusRow;
     public int CurrentColumn => _surface.FocusCol;
     public (int r0, int c0, int r1, int c1) Selection => _surface.SelectionRect;
+    /// <summary>Selected columns in view order (Ctrl+click picks columns that are not next to each other).</summary>
+    public IReadOnlyList<int> SelectedColumns => _surface.SelectedColumns;
+    /// <summary>Adds or removes a column from the selection, as Ctrl+click on its header (allRows) or on a cell does.</summary>
+    public void ToggleColumn(int column, bool allRows = true) => _surface.ToggleColumn(column, allRows);
     public bool IsEditing => _surface.IsEditing;
     public double LastRenderMs => _surface.LastRenderMs;
 
@@ -189,14 +193,14 @@ public sealed class DataGridView : Avalonia.Controls.Grid
         var cols = new List<FormatColumn>();
         var rows = new List<string?[]>();
         if (src == null || src.RowCount == 0) return (cols, rows);
-        var (r0, c0, r1, c1) = Selection;
+        var (r0, _, r1, _) = Selection;
         if (r0 < 0) return (cols, rows);
-        if (wholeRows) { c0 = 0; c1 = src.Columns.Count - 1; }
-        for (int c = c0; c <= c1; c++) cols.Add(src.Columns[c].ToFormat());
+        var picked = wholeRows ? Enumerable.Range(0, src.Columns.Count).ToArray() : SelectedColumns;
+        foreach (var c in picked) cols.Add(src.Columns[c].ToFormat());
         for (int r = r0; r <= r1; r++)
         {
-            var row = new string?[c1 - c0 + 1];
-            for (int c = c0; c <= c1; c++) row[c - c0] = src.GetCell(r, c);
+            var row = new string?[picked.Count];
+            for (int i = 0; i < picked.Count; i++) row[i] = src.GetCell(r, picked[i]);
             rows.Add(row);
         }
         return (cols, rows);

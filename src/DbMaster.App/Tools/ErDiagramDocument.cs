@@ -332,7 +332,7 @@ public sealed class ErCanvas : Control
             dc.FillRectangle(Ui.Res("Bg0"), new Rect(0, 0, e.Width, e.Height));
             using (dc.PushTransform(Matrix.CreateTranslation(-e.X, -e.Y))) Draw(dc, interactive: false);
         }
-        bmp.Save(path);
+        bmp.Save(path, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     }
 
     public string ToSvg()
