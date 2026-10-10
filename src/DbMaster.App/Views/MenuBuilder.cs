@@ -1,3 +1,4 @@
+using DbMaster.App.Controls;
 using Avalonia.Controls;
 using Avalonia.Input;
 using DbMaster.App.Services;
@@ -24,7 +25,7 @@ public static class MenuBuilder
         var mi = new MenuItem { Header = Esc(a.Header), IsEnabled = a.IsEnabled };
         if (a.Icon is { } k)
         {
-            var icon = new MaterialIcon { Kind = k, Width = 15, Height = 15 };
+            var icon = new AppIcon { Kind = k, Width = 15, Height = 15 };
             if (a.Danger) icon.Foreground = Icons.Brush("#F26B6B");
             mi.Icon = icon;
         }

@@ -232,7 +232,7 @@ public sealed class SchemaCompareView : UserControl
             var chip = new Border { Classes = { "chip" }, Margin = new Thickness(4, 0), Child = new TextBlock { Text = d?.StatusText, FontSize = 11, Foreground = d?.StatusBrush, FontWeight = FontWeight.SemiBold }, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
             var kind = new TextBlock { Text = d?.Kind, Classes = { "faint" }, FontSize = 12, Width = 96, VerticalAlignment = VerticalAlignment.Center };
             var name = new TextBlock { Text = d?.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-            var warn = new MaterialIcon { Kind = MaterialIconKind.AlertOutline, Width = 15, Height = 15, Foreground = Icons.Brush("#F5B547"), IsVisible = d?.HasNotes == true, VerticalAlignment = VerticalAlignment.Center };
+            var warn = new AppIcon { Kind = MaterialIconKind.AlertOutline, Width = 15, Height = 15, Foreground = Icons.Brush("#F5B547"), IsVisible = d?.HasNotes == true, VerticalAlignment = VerticalAlignment.Center };
             if (d?.HasNotes == true) ToolTip.SetTip(warn, d.Notes);
             Grid.SetColumn(chip, 1); Grid.SetColumn(kind, 2); Grid.SetColumn(name, 3); Grid.SetColumn(warn, 4);
             g.Children.Add(cb); g.Children.Add(chip); g.Children.Add(kind); g.Children.Add(name); g.Children.Add(warn);

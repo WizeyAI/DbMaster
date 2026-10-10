@@ -1,3 +1,4 @@
+using DbMaster.App.Controls;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -44,15 +45,15 @@ public sealed class MonitorView : UserControl
         nav.ItemTemplate = new FuncDataTemplate<MonitorPage>((p, _) => new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(12, 0),
-            Children = { new MaterialIcon { Kind = p?.Icon ?? MaterialIconKind.Circle, Width = 15, Height = 15 }, new TextBlock { Text = p?.Title, VerticalAlignment = VerticalAlignment.Center, FontSize = 12.5 } },
+            Children = { new AppIcon { Kind = p?.Icon ?? MaterialIconKind.Circle, Width = 15, Height = 15 }, new TextBlock { Text = p?.Title, VerticalAlignment = VerticalAlignment.Center, FontSize = 12.5 } },
         });
         var navBox = new Border { Background = (IBrush?)Application.Current!.FindResource("Bg1"), BorderBrush = (IBrush?)Application.Current!.FindResource("BorderBrush"), BorderThickness = new Thickness(0, 0, 1, 0), Child = new DockPanel { Children = { nav } } };
 
         // header toolbar
-        var auto = new ToggleButton { Classes = { "tool" }, [!ToggleButton.IsCheckedProperty] = new Binding("AutoRefresh"), Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { new MaterialIcon { Kind = MaterialIconKind.Sync }, new TextBlock { Text = "Live" } } } };
+        var auto = new ToggleButton { Classes = { "tool" }, [!ToggleButton.IsCheckedProperty] = new Binding("AutoRefresh"), Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { new AppIcon { Kind = MaterialIconKind.Sync }, new TextBlock { Text = "Live" } } } };
         var interval = new ComboBox { [!ItemsControl.ItemsSourceProperty] = new Binding("Intervals"), [!SelectingItemsControl.SelectedItemProperty] = new Binding("Interval"), MinWidth = 70 };
         interval.ItemTemplate = new FuncDataTemplate<int>((i, _) => new TextBlock { Text = $"{i}s" });
-        var refresh = new Button { Classes = { "tool" }, Content = new MaterialIcon { Kind = MaterialIconKind.Refresh }, [!Button.CommandProperty] = new Binding("RefreshPageCommand") };
+        var refresh = new Button { Classes = { "tool" }, Content = new AppIcon { Kind = MaterialIconKind.Refresh }, [!Button.CommandProperty] = new Binding("RefreshPageCommand") };
         var filter = new TextBox { Classes = { "search" }, Width = 220, PlaceholderText = "Filter rows", [!TextBox.TextProperty] = new Binding("QuickFilter"), [!IsVisibleProperty] = new Binding("IsGridPage") };
         var title = new TextBlock { Classes = { "h2" }, VerticalAlignment = VerticalAlignment.Center, [!TextBlock.TextProperty] = new Binding("SelectedPage.Title") };
         var status = new TextBlock { Classes = { "faint" }, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, [!TextBlock.TextProperty] = new Binding("PageStatus"), [!IsVisibleProperty] = new Binding("IsGridPage") };
@@ -73,7 +74,7 @@ public sealed class MonitorView : UserControl
         tiles.ItemTemplate = new FuncDataTemplate<KpiTile>((t, _) =>
         {
             var value = new TextBlock { FontSize = 22, FontWeight = FontWeight.SemiBold, [!TextBlock.TextProperty] = new Binding("Value") };
-            var warnIcon = new MaterialIcon { Kind = MaterialIconKind.AlertCircleOutline, Foreground = Icons.Brush("#F5B547"), Width = 16, Height = 16, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, [!IsVisibleProperty] = new Binding("Warn") };
+            var warnIcon = new AppIcon { Kind = MaterialIconKind.AlertCircleOutline, Foreground = Icons.Brush("#F5B547"), Width = 16, Height = 16, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, [!IsVisibleProperty] = new Binding("Warn") };
             return new Border
             {
                 Classes = { "card" }, Margin = new Thickness(5), Padding = new Thickness(14, 10),
@@ -167,7 +168,7 @@ public sealed class MonitorView : UserControl
 
     private Button Tool(MaterialIconKind icon, string text, Action a, bool danger = false)
     {
-        var mi = new MaterialIcon { Kind = icon };
+        var mi = new AppIcon { Kind = icon };
         if (danger) mi.Foreground = Icons.Brush("#F26B6B");
         var b = new Button { Classes = { "tool" }, Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { mi, new TextBlock { Text = text } } } };
         b.Click += (_, _) => a();

@@ -431,7 +431,7 @@ public sealed class SqlEditor : UserControl
             get
             {
                 var p = new DockPanel { LastChildFill = true };
-                var icon = new MaterialIcon
+                var icon = new AppIcon
                 {
                     Kind = item.Kind switch
                     {

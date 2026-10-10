@@ -29,7 +29,7 @@ public sealed class TableDesignerView : UserControl
 
         Button Tool(MaterialIconKind icon, string text, Action a, string? tip = null)
         {
-            var b = new Button { Classes = { "tool" }, Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { new MaterialIcon { Kind = icon }, new TextBlock { Text = text } } } };
+            var b = new Button { Classes = { "tool" }, Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { new AppIcon { Kind = icon }, new TextBlock { Text = text } } } };
             ToolTip.SetTip(b, tip ?? text);
             b.Click += (_, _) => a();
             return b;

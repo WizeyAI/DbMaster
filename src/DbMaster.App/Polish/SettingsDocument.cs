@@ -67,7 +67,7 @@ public sealed class SettingsView : UserControl
         nav.ItemTemplate = new FuncDataTemplate<SettingsSection>((s, _) => new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 9, Margin = new Thickness(12, 0),
-            Children = { new MaterialIcon { Kind = s?.Icon ?? MaterialIconKind.Circle, Width = 16, Height = 16 }, new TextBlock { Text = s?.Title, VerticalAlignment = VerticalAlignment.Center } },
+            Children = { new AppIcon { Kind = s?.Icon ?? MaterialIconKind.Circle, Width = 16, Height = 16 }, new TextBlock { Text = s?.Title, VerticalAlignment = VerticalAlignment.Center } },
         });
         nav.SelectionChanged += (_, _) => { if (_vm != null && nav.SelectedItem is SettingsSection s) { _vm.Section = s; Show(); } };
         AutomationPropertiesHelper.Name(nav, "Settings sections");
@@ -185,7 +185,7 @@ public sealed class SettingsView : UserControl
                 Background = color is { } c ? new SolidColorBrush(c) : Ui.Res("Bg2"),
                 BorderThickness = new Thickness(string.Equals(s.AccentColor, hex, StringComparison.OrdinalIgnoreCase) ? 3 : 1),
                 BorderBrush = string.Equals(s.AccentColor, hex, StringComparison.OrdinalIgnoreCase) ? Ui.Res("TextBrush") : Ui.Res("BorderBrush"),
-                Content = hex.Length == 0 ? new MaterialIcon { Kind = MaterialIconKind.ThemeLightDark, Width = 15, Height = 15 } : null,
+                Content = hex.Length == 0 ? new AppIcon { Kind = MaterialIconKind.ThemeLightDark, Width = 15, Height = 15 } : null,
             };
             ToolTip.SetTip(b, name);
             AutomationPropertiesHelper.Name(b, "Accent " + name);

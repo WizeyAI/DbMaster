@@ -11,13 +11,13 @@
     <Border DockPanel.Dock="Top" Classes="toolbar" Padding="12,6">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto">
         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <mi:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource Accent}" />
+          <c:AppIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource Accent}" />
           <TextBlock Text="{Binding Object.QualifiedName}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
           <Border Classes="chip"><TextBlock Text="{Binding KindLabel}" FontSize="11" Classes="dim" /></Border>
           <TextBlock Text="{Binding Object.Comment}" Classes="faint" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="400" />
         </StackPanel>
         <Button Grid.Column="2" Classes="tool" Margin="0,0,8,0" ToolTip.Tip="Edit this object in a form; the SQL is shown before it runs">
-          <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="Pencil" /><TextBlock Text="Edit" /><mi:MaterialIcon Kind="ChevronDown" Classes="sm" /></StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="5"><c:AppIcon Kind="Pencil" /><TextBlock Text="Edit" /><c:AppIcon Kind="ChevronDown" Classes="sm" /></StackPanel>
           <Button.Flyout>
             <MenuFlyout Placement="BottomEdgeAlignedRight">
               <MenuItem Header="Structure (columns, keys)…" Command="{Binding EditStructureCommand}" IsVisible="{Binding Object.IsTableLike}" />
@@ -40,18 +40,18 @@
         <Border DockPanel.Dock="Top" Classes="toolbar">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <StackPanel Orientation="Horizontal" Spacing="2" x:Name="DataToolbarLeft">
-              <Button Classes="tool" Command="{Binding LoadCommand}" ToolTip.Tip="Refresh (F5)"><mi:MaterialIcon Kind="Refresh" /></Button>
-              <Button Classes="tool" Command="{Binding CancelCommand}" IsVisible="{Binding IsLoading}" ToolTip.Tip="Cancel"><mi:MaterialIcon Kind="StopCircleOutline" Foreground="{DynamicResource Danger}" /></Button>
+              <Button Classes="tool" Command="{Binding LoadCommand}" ToolTip.Tip="Refresh (F5)"><c:AppIcon Kind="Refresh" /></Button>
+              <Button Classes="tool" Command="{Binding CancelCommand}" IsVisible="{Binding IsLoading}" ToolTip.Tip="Cancel"><c:AppIcon Kind="StopCircleOutline" Foreground="{DynamicResource Danger}" /></Button>
               <Rectangle Classes="vsep" />
               <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding CanEdit}">
-                <Button Classes="tool" Click="OnAddRow" ToolTip.Tip="Add row (Insert)"><mi:MaterialIcon Kind="TablePlus" Foreground="{DynamicResource Success}" /></Button>
-                <Button Classes="tool" Click="OnDuplicateRow" ToolTip.Tip="Duplicate row"><mi:MaterialIcon Kind="ContentDuplicate" /></Button>
-                <Button Classes="tool" Click="OnDeleteRows" ToolTip.Tip="Delete selected rows (Delete)"><mi:MaterialIcon Kind="TableMinus" Foreground="{DynamicResource Danger}" /></Button>
+                <Button Classes="tool" Click="OnAddRow" ToolTip.Tip="Add row (Insert)"><c:AppIcon Kind="TablePlus" Foreground="{DynamicResource Success}" /></Button>
+                <Button Classes="tool" Click="OnDuplicateRow" ToolTip.Tip="Duplicate row"><c:AppIcon Kind="ContentDuplicate" /></Button>
+                <Button Classes="tool" Click="OnDeleteRows" ToolTip.Tip="Delete selected rows (Delete)"><c:AppIcon Kind="TableMinus" Foreground="{DynamicResource Danger}" /></Button>
                 <Button Classes="tool" Click="OnSetNull" ToolTip.Tip="Set selected cells to NULL (Ctrl+0)"><TextBlock Text="NULL" FontSize="11" FontWeight="SemiBold" /></Button>
                 <Rectangle Classes="vsep" />
               </StackPanel>
               <Border Classes="chip" IsVisible="{Binding !CanEdit}" ToolTip.Tip="{Binding ReadOnlyReason}" Margin="2,0,6,0">
-                <StackPanel Orientation="Horizontal" Spacing="4"><mi:MaterialIcon Kind="LockOutline" Width="12" Height="12" /><TextBlock Text="read-only" FontSize="11" Classes="dim" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4"><c:AppIcon Kind="LockOutline" Width="12" Height="12" /><TextBlock Text="read-only" FontSize="11" Classes="dim" /></StackPanel>
               </Border>
             </StackPanel>
             <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto,Auto" Margin="4,0">
@@ -61,12 +61,12 @@
               <TextBox Grid.Column="3" Classes="search mono" Width="200" Text="{Binding OrderText}" PlaceholderText="click headers" KeyDown="OnWhereKeyDown" FontSize="12.5" />
             </Grid>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
-              <Button Classes="tool" Command="{Binding ClearFilterCommand}" ToolTip.Tip="Clear filter and sort"><mi:MaterialIcon Kind="FilterRemoveOutline" /></Button>
+              <Button Classes="tool" Command="{Binding ClearFilterCommand}" ToolTip.Tip="Clear filter and sort"><c:AppIcon Kind="FilterRemoveOutline" /></Button>
               <Rectangle Classes="vsep" />
-              <Button Classes="tool" Command="{Binding FirstPageCommand}" ToolTip.Tip="First page"><mi:MaterialIcon Kind="PageFirst" /></Button>
-              <Button Classes="tool" Command="{Binding PrevPageCommand}" ToolTip.Tip="Previous page"><mi:MaterialIcon Kind="ChevronLeft" /></Button>
+              <Button Classes="tool" Command="{Binding FirstPageCommand}" ToolTip.Tip="First page"><c:AppIcon Kind="PageFirst" /></Button>
+              <Button Classes="tool" Command="{Binding PrevPageCommand}" ToolTip.Tip="Previous page"><c:AppIcon Kind="ChevronLeft" /></Button>
               <TextBlock Text="{Binding RangeText}" VerticalAlignment="Center" FontSize="12" Margin="4,0" MinWidth="90" TextAlignment="Center" />
-              <Button Classes="tool" Command="{Binding NextPageCommand}" IsEnabled="{Binding HasMore}" ToolTip.Tip="Next page"><mi:MaterialIcon Kind="ChevronRight" /></Button>
+              <Button Classes="tool" Command="{Binding NextPageCommand}" IsEnabled="{Binding HasMore}" ToolTip.Tip="Next page"><c:AppIcon Kind="ChevronRight" /></Button>
               <ComboBox SelectedItem="{Binding PageSize}" MinWidth="80" ToolTip.Tip="Rows per page">
                 <x:Int32>100</x:Int32>
                 <x:Int32>500</x:Int32>
@@ -76,10 +76,10 @@
                 <x:Int32>50000</x:Int32>
               </ComboBox>
               <Button Classes="tool" Command="{Binding CountCommand}" ToolTip.Tip="Exact row count">
-                <StackPanel Orientation="Horizontal" Spacing="4"><mi:MaterialIcon Kind="Counter" Classes="sm" /><TextBlock Text="{Binding CountText}" FontSize="12" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4"><c:AppIcon Kind="Counter" Classes="sm" /><TextBlock Text="{Binding CountText}" FontSize="12" /></StackPanel>
               </Button>
               <Button Classes="tool" ToolTip.Tip="Export this page">
-                <mi:MaterialIcon Kind="Export" />
+                <c:AppIcon Kind="Export" />
                 <Button.Flyout>
                   <MenuFlyout>
                     <MenuItem Header="Page as CSV…" Command="{Binding ExportPageCommand}" CommandParameter="csv" />
@@ -106,14 +106,14 @@
         <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="0,1,0,0" Padding="12,6" IsVisible="{Binding HasChanges}">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <mi:MaterialIcon Kind="PencilOutline" Foreground="{DynamicResource Accent}" />
+              <c:AppIcon Kind="PencilOutline" Foreground="{DynamicResource Accent}" />
               <TextBlock Text="{Binding PendingChanges, StringFormat='{}{0} pending change(s) — nothing is written until you save'}" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
               <Button Content="Discard" Command="{Binding DiscardChangesCommand}" />
               <Button Content="Preview SQL" Command="{Binding PreviewChangesCommand}" />
               <Button Classes="primary" Command="{Binding SaveChangesCommand}" ToolTip.Tip="Ctrl+S">
-                <StackPanel Orientation="Horizontal" Spacing="6"><mi:MaterialIcon Kind="ContentSave" Foreground="White" /><TextBlock Text="Save" Foreground="White" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6"><c:AppIcon Kind="ContentSave" Foreground="White" /><TextBlock Text="Save" Foreground="White" /></StackPanel>
               </Button>
             </StackPanel>
           </Grid>
@@ -132,7 +132,7 @@
               <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
               <ListBox.ItemTemplate><DataTemplate x:DataType="vm:InfoTable"><TextBlock Text="{Binding Header}" Margin="10,5" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
             </ListBox>
-            <Button Classes="tool" Command="{Binding LoadStructureCommand}" ToolTip.Tip="Refresh"><mi:MaterialIcon Kind="Refresh" /></Button>
+            <Button Classes="tool" Command="{Binding LoadStructureCommand}" ToolTip.Tip="Refresh"><c:AppIcon Kind="Refresh" /></Button>
           </StackPanel>
         </Border>
         <d:DataGridView x:Name="StructureGrid" Source="{Binding SelectedStructure.Source}" ShowTypesInHeader="False" />
@@ -143,10 +143,10 @@
         <Border DockPanel.Dock="Top" Classes="toolbar">
           <StackPanel Orientation="Horizontal" Spacing="2">
             <Button Classes="tool" Command="{Binding OpenDdlInEditorCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="CodeTags" /><TextBlock Text="Open in editor" /></StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:AppIcon Kind="CodeTags" /><TextBlock Text="Open in editor" /></StackPanel>
             </Button>
             <Button Classes="tool" Click="OnCopyDdl">
-              <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="ContentCopy" /><TextBlock Text="Copy" /></StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:AppIcon Kind="ContentCopy" /><TextBlock Text="Copy" /></StackPanel>
             </Button>
           </StackPanel>
         </Border>

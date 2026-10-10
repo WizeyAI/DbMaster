@@ -10,22 +10,22 @@
     <Border DockPanel.Dock="Top" Classes="toolbar" Padding="12,6">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <mi:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource Accent}" />
+          <c:AppIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource Accent}" />
           <TextBlock Text="{Binding Object.DisplayName}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" MaxWidth="600" TextTrimming="CharacterEllipsis" />
           <Border Classes="chip"><TextBlock Text="{Binding KindLabel}" FontSize="11" Classes="dim" /></Border>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" x:Name="Actions">
           <Button Classes="primary" Command="{Binding ApplyCommand}" IsVisible="{Binding IsEditable}" ToolTip.Tip="Run the definition (CREATE OR REPLACE) — Ctrl+S" Margin="0,0,6,0">
-            <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="ContentSave" Foreground="White" /><TextBlock Text="Apply" Foreground="White" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5"><c:AppIcon Kind="ContentSave" Foreground="White" /><TextBlock Text="Apply" Foreground="White" /></StackPanel>
           </Button>
           <Button Classes="tool" Command="{Binding EditPropertiesCommand}" IsVisible="{Binding CanEditProperties}" ToolTip.Tip="Edit name, owner, tablespace, comment… with the SQL shown before it runs">
-            <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="Pencil" /><TextBlock Text="Edit" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5"><c:AppIcon Kind="Pencil" /><TextBlock Text="Edit" /></StackPanel>
           </Button>
-          <Button Classes="tool" Command="{Binding LoadCommand}" ToolTip.Tip="Refresh"><mi:MaterialIcon Kind="Refresh" /></Button>
+          <Button Classes="tool" Command="{Binding LoadCommand}" ToolTip.Tip="Refresh"><c:AppIcon Kind="Refresh" /></Button>
           <Button Classes="tool" Command="{Binding OpenInEditorCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="CodeTags" /><TextBlock Text="Open in editor" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5"><c:AppIcon Kind="CodeTags" /><TextBlock Text="Open in editor" /></StackPanel>
           </Button>
-          <Button Classes="tool" Command="{Binding CopyDdlCommand}"><StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="ContentCopy" /><TextBlock Text="Copy" /></StackPanel></Button>
+          <Button Classes="tool" Command="{Binding CopyDdlCommand}"><StackPanel Orientation="Horizontal" Spacing="5"><c:AppIcon Kind="ContentCopy" /><TextBlock Text="Copy" /></StackPanel></Button>
         </StackPanel>
       </Grid>
     </Border>

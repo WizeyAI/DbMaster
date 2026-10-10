@@ -1,3 +1,4 @@
+using DbMaster.App.Controls;
 using System.Collections.ObjectModel;
 using System.Text;
 using Avalonia;
@@ -273,7 +274,7 @@ public sealed class ImportDocumentView : UserControl
         target.Children.Add(new CheckBox { Content = "Truncate first", [!ToggleButton.IsCheckedProperty] = new Binding("Truncate"), [!IsVisibleProperty] = new Binding("!NewTable"), Margin = new Thickness(0, 18, 12, 0) });
         target.Children.Add(new CheckBox { Content = "All or nothing (one transaction)", [!ToggleButton.IsCheckedProperty] = new Binding("SingleTransaction"), Margin = new Thickness(0, 18, 12, 0) });
 
-        var importBtn = new Button { Classes = { "primary" }, [!Button.CommandProperty] = new Binding("ImportCommand"), Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new MaterialIcon { Kind = MaterialIconKind.DatabaseImport, Foreground = Brushes.White }, new TextBlock { Text = "Import", Foreground = Brushes.White } } } };
+        var importBtn = new Button { Classes = { "primary" }, [!Button.CommandProperty] = new Binding("ImportCommand"), Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new AppIcon { Kind = MaterialIconKind.DatabaseImport, Foreground = Brushes.White }, new TextBlock { Text = "Import", Foreground = Brushes.White } } } };
         var info = new TextBlock { Classes = { "dim" }, [!TextBlock.TextProperty] = new Binding("Info"), VerticalAlignment = VerticalAlignment.Center };
         var err = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), TextWrapping = TextWrapping.Wrap, [!TextBlock.TextProperty] = new Binding("Error"), [!IsVisibleProperty] = new Binding("Error") { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
         var actions = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 4) };

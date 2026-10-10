@@ -1,3 +1,4 @@
+using DbMaster.App.Controls;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
@@ -33,7 +34,7 @@ public static class Ui
     public static Control IconText(MaterialIconKind icon, string? text)
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        sp.Children.Add(new MaterialIcon { Kind = icon, Width = 16, Height = 16 });
+        sp.Children.Add(new AppIcon { Kind = icon, Width = 16, Height = 16 });
         if (!string.IsNullOrEmpty(text)) sp.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
         return sp;
     }

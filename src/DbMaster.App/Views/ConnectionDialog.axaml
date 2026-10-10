@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DbMaster.App.ViewModels"
         xmlns:mi="using:Material.Icons.Avalonia"
+        xmlns:c="using:DbMaster.App.Controls"
         x:Class="DbMaster.App.Views.ConnectionDialog"
         x:DataType="vm:ConnectionEditorViewModel"
         Title="{Binding Title}" Width="640" Height="640" MinWidth="560" MinHeight="520"
@@ -21,11 +22,11 @@
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Bg1}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,12">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <Button Command="{Binding TestCommand}" IsEnabled="{Binding !IsTesting}">
-          <StackPanel Orientation="Horizontal" Spacing="6"><mi:MaterialIcon Kind="LanConnect" /><TextBlock Text="Test connection" /></StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6"><c:AppIcon Kind="LanConnect" /><TextBlock Text="Test connection" /></StackPanel>
         </Button>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center" Spacing="6">
           <ProgressBar IsIndeterminate="True" Width="40" MinWidth="40" IsVisible="{Binding IsTesting}" />
-          <mi:MaterialIcon Kind="CheckCircle" Foreground="{DynamicResource Success}" IsVisible="{Binding TestOk}" />
+          <c:AppIcon Kind="CheckCircle" Foreground="{DynamicResource Success}" IsVisible="{Binding TestOk}" />
           <TextBlock Text="{Binding TestResult}" TextWrapping="Wrap" MaxWidth="300" FontSize="12" VerticalAlignment="Center"
                      Foreground="{Binding !TestOk, Converter={x:Static vm:Converters.BoolToDanger}}" />
         </StackPanel>

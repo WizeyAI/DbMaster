@@ -127,7 +127,7 @@ public sealed class QueryBuilderView : UserControl
         _available.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<DbObject>((o, _) => new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(10, 0),
-            Children = { new MaterialIcon { Kind = Icons.For(o?.Kind ?? ObjectKind.Table), Width = 15, Height = 15, Foreground = Icons.Tint(o?.Kind ?? ObjectKind.Table) }, new TextBlock { Text = o?.Name, VerticalAlignment = VerticalAlignment.Center } },
+            Children = { new AppIcon { Kind = Icons.For(o?.Kind ?? ObjectKind.Table), Width = 15, Height = 15, Foreground = Icons.Tint(o?.Kind ?? ObjectKind.Table) }, new TextBlock { Text = o?.Name, VerticalAlignment = VerticalAlignment.Center } },
         });
         _available.DoubleTapped += (_, _) => { if (_available.SelectedItem is DbObject o) _ = _vm?.AddTableAsync(o); };
         _available.KeyDown += (_, e) => { if (e.Key == Key.Enter && _available.SelectedItem is DbObject o) _ = _vm?.AddTableAsync(o); };

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DbMaster.App.ViewModels"
              xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:DbMaster.App.Controls"
              x:Class="DbMaster.App.Views.HistoryDocumentView"
              x:DataType="vm:HistoryDocumentViewModel">
   <DockPanel Background="{DynamicResource Bg1}">
@@ -9,9 +10,9 @@
       <Grid ColumnDefinitions="*,Auto">
         <TextBox Classes="search" Text="{Binding Search}" PlaceholderText="Search history (all words must match)" MaxWidth="520" HorizontalAlignment="Left" Width="520" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-          <ToggleButton Classes="tool" IsChecked="{Binding FavoritesOnly}"><StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="Heart" Classes="sm" /><TextBlock Text="Favorites" /></StackPanel></ToggleButton>
-          <Button Classes="tool" Command="{Binding ReloadCommand}"><mi:MaterialIcon Kind="Refresh" /></Button>
-          <Button Classes="tool" Command="{Binding ClearCommand}"><StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="DeleteOutline" Foreground="{DynamicResource Danger}" /><TextBlock Text="Clear" /></StackPanel></Button>
+          <ToggleButton Classes="tool" IsChecked="{Binding FavoritesOnly}"><StackPanel Orientation="Horizontal" Spacing="5"><c:AppIcon Kind="Heart" Classes="sm" /><TextBlock Text="Favorites" /></StackPanel></ToggleButton>
+          <Button Classes="tool" Command="{Binding ReloadCommand}"><c:AppIcon Kind="Refresh" /></Button>
+          <Button Classes="tool" Command="{Binding ClearCommand}"><StackPanel Orientation="Horizontal" Spacing="5"><c:AppIcon Kind="DeleteOutline" Foreground="{DynamicResource Danger}" /><TextBlock Text="Clear" /></StackPanel></Button>
         </StackPanel>
       </Grid>
     </Border>
@@ -19,7 +20,7 @@
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:HistoryItemVm">
           <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,7">
-            <mi:MaterialIcon Kind="AlertCircle" Foreground="{DynamicResource Danger}" Classes="sm" IsVisible="{Binding Failed}" Margin="0,2,8,0" VerticalAlignment="Top" />
+            <c:AppIcon Kind="AlertCircle" Foreground="{DynamicResource Danger}" Classes="sm" IsVisible="{Binding Failed}" Margin="0,2,8,0" VerticalAlignment="Top" />
             <StackPanel Grid.Column="1" Spacing="2">
               <TextBlock Text="{Binding OneLine}" Classes="mono" FontSize="12.5" TextTrimming="CharacterEllipsis" />
               <TextBlock Text="{Binding Meta}" Classes="faint" FontSize="11.5" />
@@ -27,10 +28,10 @@
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
               <TextBlock Text="{Binding When}" Classes="dim" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
               <Button Classes="tool" Padding="4" Command="{Binding $parent[UserControl].((vm:HistoryDocumentViewModel)DataContext).ToggleFavoriteCommand}" CommandParameter="{Binding}">
-                <Panel><mi:MaterialIcon Kind="Heart" Classes="sm" Foreground="#E5484D" IsVisible="{Binding Favorite}" /><mi:MaterialIcon Kind="HeartOutline" Classes="sm" IsVisible="{Binding !Favorite}" /></Panel>
+                <Panel><c:AppIcon Kind="Heart" Classes="sm" Foreground="#E5484D" IsVisible="{Binding Favorite}" /><c:AppIcon Kind="HeartOutline" Classes="sm" IsVisible="{Binding !Favorite}" /></Panel>
               </Button>
-              <Button Classes="tool" Padding="4" ToolTip.Tip="Copy" Command="{Binding $parent[UserControl].((vm:HistoryDocumentViewModel)DataContext).CopyCommand}" CommandParameter="{Binding}"><mi:MaterialIcon Kind="ContentCopy" Classes="sm" /></Button>
-              <Button Classes="tool" Padding="4" ToolTip.Tip="Open in editor" Command="{Binding $parent[UserControl].((vm:HistoryDocumentViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}"><mi:MaterialIcon Kind="OpenInNew" Classes="sm" /></Button>
+              <Button Classes="tool" Padding="4" ToolTip.Tip="Copy" Command="{Binding $parent[UserControl].((vm:HistoryDocumentViewModel)DataContext).CopyCommand}" CommandParameter="{Binding}"><c:AppIcon Kind="ContentCopy" Classes="sm" /></Button>
+              <Button Classes="tool" Padding="4" ToolTip.Tip="Open in editor" Command="{Binding $parent[UserControl].((vm:HistoryDocumentViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}"><c:AppIcon Kind="OpenInNew" Classes="sm" /></Button>
             </StackPanel>
           </Grid>
         </DataTemplate>

@@ -1,3 +1,4 @@
+using DbMaster.App.Controls;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -43,9 +44,9 @@ public sealed class TasksDocumentView : UserControl
             var bar = new ProgressBar { Height = 4, MinHeight = 4, Minimum = 0, Maximum = 100, Margin = new Thickness(0, 4, 0, 0),
                 [!ProgressBar.ValueProperty] = new Binding("ProgressPercent"), [!ProgressBar.IsIndeterminateProperty] = new Binding("IsIndeterminate"), [!IsVisibleProperty] = new Binding("IsRunning") };
             var state = new TextBlock { FontSize = 11.5, Classes = { "faint" }, [!TextBlock.TextProperty] = new MultiBinding { StringFormat = "{0} · {1}", Bindings = { new Binding("StateText"), new Binding("Elapsed") } } };
-            var cancel = new Button { Classes = { "tool" }, Content = new MaterialIcon { Kind = MaterialIconKind.StopCircleOutline, Foreground = Icons.Brush("#F26B6B") }, [!Button.CommandProperty] = new Binding("CancelCommand"), [!IsVisibleProperty] = new Binding("IsRunning") };
+            var cancel = new Button { Classes = { "tool" }, Content = new AppIcon { Kind = MaterialIconKind.StopCircleOutline, Foreground = Icons.Brush("#F26B6B") }, [!Button.CommandProperty] = new Binding("CancelCommand"), [!IsVisibleProperty] = new Binding("IsRunning") };
             ToolTip.SetTip(cancel, "Cancel");
-            var open = new Button { Classes = { "tool" }, Content = new MaterialIcon { Kind = MaterialIconKind.FolderOpen }, [!Button.CommandProperty] = new Binding("OpenCommand"), [!IsVisibleProperty] = new Binding("HasResult") };
+            var open = new Button { Classes = { "tool" }, Content = new AppIcon { Kind = MaterialIconKind.FolderOpen }, [!Button.CommandProperty] = new Binding("OpenCommand"), [!IsVisibleProperty] = new Binding("HasResult") };
             ToolTip.SetTip(open, "Open folder");
             var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { cancel, open } };
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(12, 8) };
