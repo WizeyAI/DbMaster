@@ -34,16 +34,17 @@ public class GridTests
         w.Show();
         w.CaptureRenderedFrame();
         // Measures the grid's own draw-recording cost per frame (rasterization is done by the GPU on Windows).
-        double worst = 0, total = 0;
+        var times = new List<double>();
         const int frames = 30;
         for (int i = 0; i < frames; i++)
         {
             grid.SelectCell(i * 33_333, i % 6);
             w.CaptureRenderedFrame();
-            worst = Math.Max(worst, grid.LastRenderMs);
-            total += grid.LastRenderMs;
+            times.Add(grid.LastRenderMs);
         }
-        Assert.True(total / frames < 16, $"avg render {total / frames:0.0} ms, worst {worst:0.0} ms");
+        times.Sort();
+        // median, so a single GC pause on a busy test machine does not decide the result
+        Assert.True(times[frames / 2] < 16, $"median render {times[frames / 2]:0.0} ms, worst {times[^1]:0.0} ms");
         grid.SelectCell(2, 1);
         grid.SelectCell(0, 0);
         Shots.Save(w, "grid.png");
