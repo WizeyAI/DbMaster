@@ -297,20 +297,26 @@
     <Setter Property="Background" Value="{DynamicResource Bg3}" />
   </Style>
 
-  <!-- Explorer rows -->
+  <!-- Explorer / navigation rows: File Explorer navigation pane look (rounded rows, subtle selection with
+       the accent pill from the WinUI list item template). -->
+  <Style Selector="ListBox.tree">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
   <Style Selector="ListBox.tree ListBoxItem">
     <Setter Property="Padding" Value="0" />
     <Setter Property="MinHeight" Value="0" />
-    <Setter Property="Height" Value="26" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Margin" Value="4,1" />
+    <Setter Property="CornerRadius" Value="4" />
   </Style>
-  <Style Selector="ListBox.tree ListBoxItem:selected /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Selection}" />
+  <Style Selector="ListBox.tree ListBoxItem /template/ ContentPresenter">
+    <Setter Property="CornerRadius" Value="4" />
   </Style>
   <Style Selector="ListBox.tree ListBoxItem:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource Hover}" />
   </Style>
-  <Style Selector="ListBox.tree ListBoxItem:selected:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Selection}" />
+  <Style Selector="ListBox.tree ListBoxItem:selected /template/ ContentPresenter, ListBox.tree ListBoxItem:selected:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Bg3}" />
   </Style>
 
   <!-- Output / section tabs rendered as a flat list -->

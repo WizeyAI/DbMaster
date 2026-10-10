@@ -148,20 +148,21 @@ public static class FormDialog
         var openEditor = new Button { Content = "Open in editor" };
         var cancel = new Button { Content = "Cancel", IsCancel = true };
         var status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Classes = { "dim" } };
-        var buttons = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 12, 0, 0) };
+        // footer: secondary action and status on the left, primary + cancel on the right (Windows order)
+        var buttons = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        buttons.Children.Add(openEditor);
+        status.Margin = new Thickness(12, 0);
+        Grid.SetColumn(status, 1);
         buttons.Children.Add(status);
-        var bp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        bp.Children.Add(openEditor);
-        bp.Children.Add(cancel);
-        bp.Children.Add(ok);
-        Grid.SetColumn(bp, 1);
+        var bp = Services.Dialogs.Buttons(ok, cancel);
+        Grid.SetColumn(bp, 2);
         buttons.Children.Add(bp);
 
         var header = new StackPanel { Spacing = 2, Margin = new Thickness(0, 0, 0, 8) };
         header.Children.Add(new TextBlock { Text = form.Title, Classes = { "h2" } });
         if (form.Subtitle != null) header.Children.Add(new TextBlock { Text = form.Subtitle, Classes = { "dim" }, TextWrapping = TextWrapping.Wrap });
 
-        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto,Auto") };
+        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
         layout.Children.Add(header);
         var formScroll = new ScrollViewer { Content = rows, MaxHeight = 420, Margin = new Thickness(0, 0, 0, 10) };
         Grid.SetRow(formScroll, 1);
@@ -175,14 +176,12 @@ public static class FormDialog
         layout.Children.Add(previewBox);
         Grid.SetRow(error, 3);
         layout.Children.Add(error);
-        Grid.SetRow(buttons, 4);
-        layout.Children.Add(buttons);
 
         var w = new Window
         {
-            Title = form.Title, Width = form.Width, Height = Math.Min(760, 300 + form.Fields.Count * 58), MinHeight = 360, MinWidth = 480,
+            Title = form.Title, Width = form.Width, Height = Math.Min(800, 350 + form.Fields.Count * 58), MinHeight = 400, MinWidth = 480,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
-            Content = new Border { Padding = new Thickness(18, 16), Child = layout },
+            Content = Services.Dialogs.Shell(layout, buttons, new Thickness(24, 20, 24, 14)),
         };
         bool success = false;
         cancel.Click += (_, _) => w.Close();

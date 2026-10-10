@@ -48,7 +48,7 @@ public static class Dialogs
         });
     }
 
-    private static Window Frame(string title, Control body, double width = 440)
+    private static Window Frame(string title, Control body, Control buttons, double width = 440)
     {
         var w = new Window
         {
@@ -58,16 +58,46 @@ public static class Dialogs
             CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false,
-            Content = new Border { Padding = new Thickness(20, 18), Child = body },
+            Content = Shell(body, buttons),
         };
         w.KeyDown += (_, e) => { if (e.Key == Key.Escape) w.Close(); };
         return w;
     }
 
-    private static StackPanel Buttons(params Button[] buttons)
+    /// <summary>
+    /// Windows 11 dialog layout: the content on the layer colour, the buttons in a footer band below it
+    /// (the ContentDialog look). Used by every dialog window in the app.
+    /// </summary>
+    public static Control Shell(Control body, Control footer, Thickness? bodyPadding = null)
     {
-        var p = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8, Margin = new Thickness(0, 18, 0, 0) };
-        foreach (var b in buttons) p.Children.Add(b);
+        var g = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
+        var top = new Border { Background = (IBrush?)Application.Current!.FindResource("Bg1"), Padding = bodyPadding ?? new Thickness(24, 22, 24, 20), Child = body };
+        var bottom = new Border
+        {
+            Background = (IBrush?)Application.Current!.FindResource("Bg0"),
+            BorderBrush = (IBrush?)Application.Current!.FindResource("BorderBrush"),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Padding = new Thickness(24, 16),
+            Child = footer,
+        };
+        Grid.SetRow(bottom, 1);
+        g.Children.Add(top);
+        g.Children.Add(bottom);
+        return g;
+    }
+
+    /// <summary>Footer buttons: equal widths, primary last (right), as in Windows 11 dialogs.</summary>
+    public static Control Buttons(params Button[] buttons)
+    {
+        var p = new Avalonia.Controls.Primitives.UniformGrid { Rows = 1, HorizontalAlignment = HorizontalAlignment.Right };
+        foreach (var b in buttons)
+        {
+            b.MinWidth = 120;
+            b.HorizontalAlignment = HorizontalAlignment.Stretch;
+            b.HorizontalContentAlignment = HorizontalAlignment.Center;
+            b.Margin = new Thickness(8, 0, 0, 0);
+            p.Children.Add(b);
+        }
         return p;
     }
 
@@ -87,8 +117,7 @@ public static class Dialogs
                     Classes = { "card" }, Padding = new Thickness(10), MaxHeight = 260,
                     Child = new ScrollViewer { Content = new SelectableTextBlock { Text = detail, Classes = { "mono" }, FontSize = 12, TextWrapping = TextWrapping.Wrap } },
                 });
-            body.Children.Add(Buttons(cancel, ok));
-            var w = Frame(title, body, detail != null ? 560 : 440);
+            var w = Frame(title, body, Buttons(ok, cancel), detail != null ? 560 : 440);
             ok.Click += (_, _) => { w.Tag = true; w.Close(true); };
             cancel.Click += (_, _) => w.Close(false);
             return await ShowAsync<bool>(w);
@@ -111,8 +140,7 @@ public static class Dialogs
             body.Children.Add(new SelectableTextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
             if (!string.IsNullOrEmpty(detail))
                 body.Children.Add(new SelectableTextBlock { Text = detail, Classes = { "mono", "dim" }, FontSize = 12, TextWrapping = TextWrapping.Wrap });
-            body.Children.Add(Buttons(ok));
-            var w = Frame(title, body);
+            var w = Frame(title, body, Buttons(ok));
             ok.Click += (_, _) => w.Close();
             await ShowAsync<object>(w);
             return true;
@@ -138,8 +166,7 @@ public static class Dialogs
             body.Children.Add(new TextBlock { Text = title, Classes = { "h2" } });
             body.Children.Add(new TextBlock { Text = label, Classes = { "dim" }, TextWrapping = TextWrapping.Wrap });
             body.Children.Add(box);
-            body.Children.Add(Buttons(cancel, ok));
-            var w = Frame(title, body);
+            var w = Frame(title, body, Buttons(ok, cancel));
             ok.Click += (_, _) => { w.Tag = box.Text ?? ""; w.Close(box.Text ?? ""); };
             cancel.Click += (_, _) => w.Close(null);
             w.Opened += (_, _) => { box.Focus(); box.SelectAll(); };
@@ -162,16 +189,14 @@ public static class Dialogs
             head.Children.Add(new TextBlock { Text = title, Classes = { "h2" } });
             if (note != null) head.Children.Add(new TextBlock { Text = note, Classes = { "dim" }, TextWrapping = TextWrapping.Wrap });
             DockPanel.SetDock(head, Dock.Top);
-            var buttons = Buttons(copy, cancel, ok);
-            DockPanel.SetDock(buttons, Dock.Bottom);
+            var buttons = Buttons(ok, copy, cancel);
             body.Children.Add(head);
-            body.Children.Add(buttons);
             body.Children.Add(new Border { BorderThickness = new Thickness(1), BorderBrush = (IBrush?)Application.Current!.FindResource("BorderBrush"), CornerRadius = new CornerRadius(6), ClipToBounds = true, Child = editor });
             var w = new Window
             {
                 Title = title, Width = 760, Height = 520, MinWidth = 480, MinHeight = 300,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
-                Content = new Border { Padding = new Thickness(18), Child = body },
+                Content = Shell(body, buttons),
             };
             w.KeyDown += (_, e) => { if (e.Key == Key.Escape) w.Close(null); if (e.Key == Key.Enter && e.KeyModifiers.HasFlag(KeyModifiers.Control)) { w.Tag = editor.Text; w.Close(editor.Text); } };
             ok.Click += (_, _) => { w.Tag = editor.Text; w.Close(editor.Text); };

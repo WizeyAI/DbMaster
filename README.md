@@ -2,7 +2,7 @@
 
 A fast, lightweight PostgreSQL manager for Windows. Portable: unzip and run, no installer.
 
-Built with C# / .NET 10, Avalonia 12 and Npgsql. The full plan (features, architecture, phases) is in [docs/PLAN.md](docs/PLAN.md).
+Built with C# / .NET 10, Avalonia 12 and Npgsql. The interface follows Windows 11: WinUI 3 control styles (FluentAvalonia), Fluent System Icons, Segoe UI, the Windows accent colour, Mica behind the window chrome, and a classic menu bar. The full plan (features, architecture, phases) is in [docs/PLAN.md](docs/PLAN.md).
 
 ## What it does
 
@@ -25,7 +25,7 @@ Built with C# / .NET 10, Avalonia 12 and Npgsql. The full plan (features, archit
 - **Autocomplete (Ctrl+Space):** tables, views, columns, functions, types, aliases and join conditions from your database. Objects are cached in memory, so the list opens instantly. Every minute the app checks for changes made elsewhere with one small catalog query, and reloads in the background only when something changed. You can change the interval in Settings › SQL editor.
 - **Copy from the grid:** Ctrl+click column headers to pick columns that are not next to each other. Ctrl+click a cell instead to keep only the selected rows. Then right-click › Copy with headers, or press Ctrl+Shift+C. Copy as CSV, Markdown, HTML, JSON or INSERT works the same way.
 - **Split editor:** show two tabs side by side or stacked, move tabs between panes, and keep the layout across restarts.
-- **Make it yours:** light, dark or follow Windows; accent colours; compact density; tabs that scroll (slim bar below them) or wrap onto rows; editor and grid fonts; NULL display; safety prompts; remappable shortcuts. Every setting applies immediately.
+- **Make it yours:** light, dark or follow Windows; Windows accent colour or your own; Mica on or off; compact density; tabs that scroll (slim bar below them) or wrap onto rows; editor and grid fonts; NULL display; safety prompts; remappable shortcuts. Every setting applies immediately.
 
 ## Run it
 
