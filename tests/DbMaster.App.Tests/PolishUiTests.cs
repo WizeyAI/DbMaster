@@ -51,7 +51,10 @@ public class PolishUiTests
             Assert.Equal(15, grid.CellFontSize);
             Assert.True(grid.Compact);
             Assert.Equal("∅", grid.NullText);
-            Assert.Equal(Color.Parse("#14B8A6"), (Color)Application.Current!.Resources["AccentColor"]!);
+            var fa = Application.Current!.Styles.OfType<FluentAvalonia.Styling.FluentAvaloniaTheme>().Single();
+            Assert.Equal(Color.Parse("#14B8A6"), fa.CustomAccentColor);
+            var teal = (Color)Application.Current!.Resources["AccentColor"]!;
+            Assert.True(teal.G > teal.R && teal.B > teal.R, $"teal-ish accent, got {teal}");
             st.Section = SettingsViewModel.Sections[1];
             st.Section = SettingsViewModel.Sections[0];
             await WaitFor(() => true);
@@ -59,7 +62,8 @@ public class PolishUiTests
 
             AppServices.Settings.AccentColor = "";
             st.Changed();
-            Assert.False(Application.Current!.Resources.ContainsKey("AccentColor"));
+            Assert.Null(fa.CustomAccentColor); // back to the Windows accent
+            Assert.NotEqual(teal, (Color)Application.Current!.Resources["AccentColor"]!);
 
             // keymap: override and conflict detection
             AppServices.Settings.KeyBindings["newQuery"] = "Ctrl+Alt+N";

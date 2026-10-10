@@ -8,6 +8,7 @@
   </Style>
   <Style Selector="Window">
     <Setter Property="Background" Value="{DynamicResource Bg0}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
     <Setter Property="FontSize" Value="13" />
   </Style>
   <Style Selector="TextBlock.dim">

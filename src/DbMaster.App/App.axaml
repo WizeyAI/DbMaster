@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mi="using:Material.Icons.Avalonia"
              xmlns:local="using:DbMaster.App"
+             xmlns:sty="using:FluentAvalonia.Styling"
              x:Class="DbMaster.App.App"
              Name="DbMaster"
              RequestedThemeVariant="Default">
@@ -16,12 +17,8 @@
     <local:ViewLocator />
   </Application.DataTemplates>
   <Application.Styles>
-    <FluentTheme>
-      <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Dark" Accent="#4F8CFF" RegionColor="#15171C" AltHigh="#15171C" ChromeMediumLow="#1B1E25" ChromeLow="#22262F" />
-        <ColorPaletteResources x:Key="Light" Accent="#2563EB" RegionColor="#F3F4F7" />
-      </FluentTheme.Palettes>
-    </FluentTheme>
+    <!-- WinUI 3 / Windows 11 control styles; accent follows Windows unless the user picks one. -->
+    <sty:FluentAvaloniaTheme PreferSystemTheme="False" PreferUserAccentColor="True" UseSystemFontOnWindows="True" />
     <mi:MaterialIconStyles />
     <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
     <StyleInclude Source="avares://DbMaster/Styles/Controls.axaml" />

@@ -10,12 +10,11 @@ public static class Appearance
 {
     public static IReadOnlyList<(string Name, string Hex)> Accents { get; } = new[]
     {
-        ("Theme default", ""), ("Blue", "#3B82F6"), ("Teal", "#14B8A6"), ("Green", "#22A06B"), ("Violet", "#8B5CF6"),
-        ("Pink", "#E5609B"), ("Orange", "#EA7A2E"), ("Red", "#E5484D"), ("Slate", "#64748B"),
+        ("Windows accent", ""), ("Blue", "#0078D4"), ("Teal", "#038387"), ("Green", "#107C10"), ("Violet", "#8764B8"),
+        ("Pink", "#E3008C"), ("Orange", "#CA5010"), ("Red", "#D13438"), ("Slate", "#69797E"),
     };
 
     private static bool _hooked;
-    private static readonly string[] Keys = { "AccentColor", "AccentSoftColor", "SelectionColor", "SelectionBorderColor" };
 
     public static void Apply()
     {
@@ -27,26 +26,38 @@ public static class Appearance
             Core.Settings.ThemeMode.Dark => ThemeVariant.Dark,
             _ => ThemeVariant.Default,
         };
-        if (!_hooked) { app.ActualThemeVariantChanged += (_, _) => ApplyAccent(); _hooked = true; }
+        if (!_hooked)
+        {
+            app.ActualThemeVariantChanged += (_, _) => ApplyAccent();
+            if (app.PlatformSettings != null) app.PlatformSettings.ColorValuesChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(ApplyAccent);
+            _hooked = true;
+        }
         ApplyAccent();
     }
+
+    /// <summary>The Windows accent colour (Settings › Personalization › Colors), or Windows' default blue.</summary>
+    public static Color SystemAccent =>
+        Application.Current?.PlatformSettings?.GetColorValues().AccentColor1 is { A: > 0 } c ? c : Color.Parse("#0078D4");
 
     private static void ApplyAccent()
     {
         var app = Application.Current!;
         var hex = AppServices.Settings.AccentColor;
-        if (string.IsNullOrWhiteSpace(hex) || !Color.TryParse(hex, out var accent))
-        {
-            foreach (var k in Keys) app.Resources.Remove(k);
-            return;
-        }
+        Color? custom = !string.IsNullOrWhiteSpace(hex) && Color.TryParse(hex, out var c) ? c : null;
+        if (app.Styles.OfType<FluentAvalonia.Styling.FluentAvaloniaTheme>().FirstOrDefault() is { } fa)
+            fa.CustomAccentColor = custom;
         var dark = app.ActualThemeVariant == ThemeVariant.Dark;
-        var bg = dark ? Color.Parse("#16181D") : Colors.White;
+        // Windows uses a lighter shade of the accent on dark backgrounds and a darker one on light backgrounds
+        var accent = Shade(custom ?? SystemAccent, dark ? 0.45 : -0.2);
+        var bg = dark ? Color.Parse("#272727") : Color.Parse("#FBFBFB");
         app.Resources["AccentColor"] = accent;
         app.Resources["SelectionBorderColor"] = accent;
-        app.Resources["AccentSoftColor"] = Mix(bg, accent, dark ? 0.28 : 0.13);
-        app.Resources["SelectionColor"] = Mix(bg, accent, dark ? 0.36 : 0.2);
+        app.Resources["AccentSoftColor"] = Mix(bg, accent, dark ? 0.22 : 0.14);
+        app.Resources["SelectionColor"] = Mix(bg, accent, dark ? 0.3 : 0.2);
     }
+
+    /// <summary>Positive lightens towards white, negative darkens towards black.</summary>
+    private static Color Shade(Color c, double t) => t >= 0 ? Mix(c, Colors.White, t) : Mix(c, Colors.Black, -t);
 
     private static Color Mix(Color a, Color b, double t) =>
         Color.FromRgb((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
