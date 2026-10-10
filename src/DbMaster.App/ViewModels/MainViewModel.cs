@@ -68,13 +68,25 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnActiveDocumentChanged(DocumentViewModel? oldValue, DocumentViewModel? newValue)
     {
-        if (oldValue != null) oldValue.IsActive = false;
+        if (oldValue != null)
+        {
+            oldValue.IsActive = false;
+            oldValue.PropertyChanged -= OnActiveDocumentPropertyChanged;
+        }
         if (newValue != null)
         {
             newValue.IsActive = true;
+            newValue.PropertyChanged += OnActiveDocumentPropertyChanged;
             newValue.OnActivated();
         }
         StatusText = newValue?.StatusText ?? "Ready";
+    }
+
+    /// <summary>Keeps the status bar in step with the active document (row counts, timings, listener state...).</summary>
+    private void OnActiveDocumentPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DocumentViewModel.StatusText) && sender == ActiveDocument)
+            StatusText = ActiveDocument?.StatusText ?? "Ready";
     }
 
     // ------------------------------------------------------------------ documents

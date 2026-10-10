@@ -283,6 +283,8 @@ Estimates assume one full-time developer working with AI assistance; two develop
 
 **Exit:** parity with the "advanced" tiers of DataGrip/DBeaver/Navicat for PostgreSQL work.
 
+**Delivered:** visual EXPLAIN (tree, graph, text, JSON, run comparison, insights), ER diagram (drag, zoom, PNG/SVG), schema compare with migration script (round-trip tested), data compare with sync script and apply, visual query builder, LISTEN/NOTIFY console, mock data generator (COPY-based, FK-aware), large objects browser, partition create/attach/detach and monthly partitions, foreign server / user mapping / IMPORT FOREIGN SCHEMA forms.
+
 ### Phase 6 — Polish, productivity and release hardening (≈ 3 weeks, then ongoing)
 - Workspaces, pinned/split tabs, multiple windows, global search, themes and keymap editor, snippet library with placeholders, notifications, accessibility pass (ARIA fallback for the canvas grid).
 - Optional AI assistant (opt-in, bring-your-own-key).

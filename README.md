@@ -4,6 +4,21 @@ A fast, lightweight PostgreSQL manager for Windows. Portable: unzip and run, no 
 
 Built with C# / .NET 10, Avalonia 12 and Npgsql. The full plan (features, architecture, phases) is in [docs/PLAN.md](docs/PLAN.md).
 
+## What it does
+
+- **Browse and query:** lazy object explorer, SQL editor with schema-aware completion, streaming results grid that stays smooth with millions of rows, query history, snippets, command palette (Ctrl+K).
+- **Edit data and schema:** inline grid editing saved in one transaction, table designer, create / alter / drop forms for every object type with a live SQL preview.
+- **Move data:** import CSV/JSON/Excel with column mapping, export to CSV/JSON/Excel/SQL/Markdown/HTML/XML, copy tables between databases, backup and restore through pg_dump / pg_restore, run large script files.
+- **Administer:** live server dashboard, sessions and locks (cancel / terminate), top statements, table and index health, vacuum / analyze / reindex, configuration editor, roles and privileges, replication, server logs.
+- **Visual and advanced tools:**
+  - Visual EXPLAIN: heat-coloured plan tree and graph, node details, insights, side-by-side comparison of runs.
+  - ER diagrams with drag, zoom, PNG and SVG export.
+  - Schema compare with an ordered migration script.
+  - Data compare by key with a sync script or one-click synchronize.
+  - Visual query builder with automatic joins along foreign keys.
+  - LISTEN / NOTIFY console, mock data generator, large object browser.
+  - Partition management and foreign data (servers, user mappings, IMPORT FOREIGN SCHEMA).
+
 ## Run it
 
 Download or build the portable folder, then run `DbMaster.exe`. Settings, connections (passwords encrypted with Windows DPAPI), history and open tabs are kept in `DbMaster.Data` next to the executable.

@@ -43,6 +43,8 @@ public static class Features
         Forms.TransferActions.Register();
         // Phase 4: administration and monitoring
         Admin.AdminActions.Register();
+        // Phase 5: visual and advanced tools
+        Tools.AdvancedActions.Register();
         foreach (var m in App.Modules) m();
     }
 }

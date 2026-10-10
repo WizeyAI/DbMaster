@@ -246,6 +246,30 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
         await Main.OpenExplainAsync(this, body, analyze);
     }
 
+    /// <summary>Runs EXPLAIN (FORMAT JSON) in this tab's session, so transactions, temp tables and SET values apply. Returns the JSON or an error.</summary>
+    public async Task<(string? Json, string? Error)> ExplainJsonAsync(string sql, bool analyze, CancellationToken ct = default)
+    {
+        if (IsRunning) return (null, "The query tab is busy.");
+        if (_session == null)
+        {
+            if (Profile == null) { await Main.PickConnectionForAsync(this); if (_session == null) return (null, "No connection."); }
+            else { await AttachAsync(Profile, Database); if (_session == null) return (null, "Could not connect."); }
+        }
+        var opts = analyze ? "ANALYZE, BUFFERS, VERBOSE, FORMAT JSON" : "VERBOSE, FORMAT JSON";
+        var sink = new CollectingSink();
+        IsBusy = true;
+        StatusMessage = analyze ? "Explaining (analyze)…" : "Explaining…";
+        try
+        {
+            await Task.Run(() => _session!.ExecuteAsync($"EXPLAIN ({opts}) {sql}", sink, new ExecOptions { MaxRows = 10 }, ct), ct);
+        }
+        finally { IsBusy = false; StatusMessage = null; }
+        var err = sink.Messages.FirstOrDefault(m => m.Level == MessageLevel.Error);
+        if (err != null) return (null, err.Text + (err.Detail != null ? "\n" + err.Detail : ""));
+        var json = sink.Results.FirstOrDefault()?.Rows.FirstOrDefault()?[0];
+        return json == null ? (null, "EXPLAIN returned no plan.") : (json, null);
+    }
+
     public async Task RunAsync(bool all, string? overrideSql = null, int overrideOffset = 0)
     {
         if (Host == null || IsRunning) return;
