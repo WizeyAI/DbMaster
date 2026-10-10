@@ -15,6 +15,10 @@ public partial class ObjectDocumentView : UserControl
         if (Vm is not { } vm) return;
         DdlEditor.Text = vm.Ddl;
         DdlEditor.IsReadOnly = !vm.IsEditable;
+        vm.EditorText = () => DdlEditor.Text;
+        DdlEditor.SaveRequested += (_, _) => { if (vm.IsEditable) vm.ApplyCommand.Execute(null); };
+        DdlEditor.RunAllRequested += (_, _) => { if (vm.IsEditable) vm.ApplyCommand.Execute(null); };
+        DdlEditor.TextChanged += (_, _) => { if (vm.IsEditable && DdlEditor.Text != vm.Ddl) vm.IsDirty = true; };
         vm.PropertyChanged += (_, p) =>
         {
             if (p.PropertyName == nameof(ObjectDocumentViewModel.Ddl)) DdlEditor.Text = vm.Ddl;

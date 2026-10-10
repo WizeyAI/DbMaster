@@ -36,6 +36,9 @@ public static class Features
     {
         if (_done) return;
         _done = true;
+        // Phase 2: editing and DDL
+        Forms.DdlActions.Register();
+        ViewLocator.Register<Forms.TableDesignerViewModel>(() => new Forms.TableDesignerView());
         foreach (var m in App.Modules) m();
     }
 }

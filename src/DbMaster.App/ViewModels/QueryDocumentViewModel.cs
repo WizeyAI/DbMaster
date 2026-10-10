@@ -351,7 +351,10 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
 
         public void ResultCompleted(QueryResult result) => Dispatcher.UIThread.Post(() =>
         {
-            if (_tabs.TryGetValue(result, out var t)) t.Complete();
+            if (!_tabs.TryGetValue(result, out var t)) return;
+            t.Complete();
+            if (vm.Profile != null && vm.Server != null && vm.Database != null && !result.Truncated)
+                _ = t.DetectEditableAsync(new DbTarget(vm.Profile, vm.Server, vm.Database));
         }, DispatcherPriority.Background);
 
         public void Message(QueryMessage message) => Dispatcher.UIThread.Post(() => vm.AddMessage(message));

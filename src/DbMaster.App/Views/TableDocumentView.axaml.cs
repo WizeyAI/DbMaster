@@ -21,7 +21,16 @@ public partial class TableDocumentView : UserControl
         };
         Grid.CellDoubleClicked += (_, e) => OnCellDoubleClicked(e.Row, e.Column);
         Grid.ContextMenuBuilding += (_, e) => BuildCellMenu(e);
-        KeyDown += (_, e) => { if (e.Key == Key.F5) { Vm?.LoadCommand.Execute(null); e.Handled = true; } };
+        Grid.DeleteRequested += (_, _) => OnDeleteRows(null, new RoutedEventArgs());
+        Grid.InsertRequested += (_, _) => OnAddRow(null, new RoutedEventArgs());
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            bool ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+            if (e.Key == Key.F5) { Vm?.LoadCommand.Execute(null); e.Handled = true; }
+            else if (ctrl && e.Key == Key.S && Vm?.HasChanges == true) { Vm.SaveChangesCommand.Execute(null); e.Handled = true; }
+            else if (ctrl && e.Key == Key.D0 && Vm?.CanEdit == true && !Grid.IsEditing) { OnSetNull(null, new RoutedEventArgs()); e.Handled = true; }
+            else if (ctrl && e.Key == Key.Z && Vm?.CanEdit == true && !Grid.IsEditing && Grid.CurrentRow >= 0) { Vm.RevertRow(Grid.CurrentRow); e.Handled = true; }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -42,8 +51,42 @@ public partial class TableDocumentView : UserControl
     {
         var src = Grid.Source;
         if (src == null) return;
-        await CellViewer.Show(src.Columns[col], src.GetCell(row, col), editable: false);
+        var value = src.GetCell(row, col);
+        var column = src.Columns[col];
+        if (Vm?.CanEdit == true && !column.IsReadOnly)
+        {
+            // Short single-line values edit in place; long, multi-line or JSON values open the editor window.
+            if (value == null || (value.Length < 200 && !value.Contains('\n') && !column.IsJson)) { Grid.BeginEdit(); return; }
+            var (changed, v) = await CellViewer.Show(column, value, editable: true);
+            if (changed) src.SetCell(row, col, v);
+            return;
+        }
+        await CellViewer.Show(column, value, editable: false);
     }
+
+    private IEnumerable<(int, int)> SelectedCells()
+    {
+        var (r0, c0, r1, c1) = Grid.Selection;
+        if (r0 < 0) yield break;
+        for (int r = r0; r <= r1; r++) for (int c = c0; c <= c1; c++) yield return (r, c);
+    }
+
+    private void OnAddRow(object? sender, RoutedEventArgs e)
+    {
+        if (Vm == null) return;
+        var at = Vm.AddRow(Grid.CurrentRow);
+        if (at >= 0) { Grid.SelectCell(at, 0); Grid.FocusGrid(); }
+    }
+
+    private void OnDuplicateRow(object? sender, RoutedEventArgs e)
+    {
+        if (Vm == null || Grid.CurrentRow < 0) return;
+        var at = Vm.AddRow(Grid.CurrentRow, duplicate: true);
+        if (at >= 0) { Grid.SelectCell(at, 0); Grid.FocusGrid(); }
+    }
+
+    private void OnDeleteRows(object? sender, RoutedEventArgs e) => Vm?.DeleteRows(Grid.SelectedRows().ToList());
+    private void OnSetNull(object? sender, RoutedEventArgs e) => Vm?.SetCells(SelectedCells().ToList(), null);
 
     protected virtual void BuildCellMenu(GridContextEventArgs e)
     {
@@ -54,13 +97,13 @@ public partial class TableDocumentView : UserControl
         var value = src.GetCell(e.Row, e.Column);
         string Short(string? v) => v == null ? "NULL" : v.Length > 24 ? v[..24] + "…" : v;
         var items = new List<Control>();
-        var view = new MenuItem { Header = "View value…" };
+        var view = new MenuItem { Header = "View value…".Replace("_", "__") };
         view.Click += (_, _) => OnCellDoubleClicked(e.Row, e.Column);
         items.Add(view);
-        var filter = new MenuItem { Header = "Filter" };
+        var filter = new MenuItem { Header = "Filter".Replace("_", "__") };
         void F(string header, string op)
         {
-            var mi = new MenuItem { Header = header };
+            var mi = new MenuItem { Header = header.Replace("_", "__") };
             mi.Click += (_, _) => _ = vm.FilterByCellAsync(col.Name, value, op);
             filter.Items.Add(mi);
         }
@@ -77,15 +120,33 @@ public partial class TableDocumentView : UserControl
         }
         foreach (var fk in vm.ForeignKeysFor(col.Name))
         {
-            var mi = new MenuItem { Header = $"Open referenced row in {fk.RefTable}" };
+            var mi = new MenuItem { Header = $"Open referenced row in {fk.RefTable}".Replace("_", "__") };
             mi.Click += (_, _) => _ = vm.OpenReferencedAsync(fk, ValueOf);
             items.Add(mi);
         }
         foreach (var r in vm.ReferencesTo(col.Name))
         {
-            var mi = new MenuItem { Header = $"Show referencing rows in {r.RefTable} ({r.Columns})" };
+            var mi = new MenuItem { Header = $"Show referencing rows in {r.RefTable} ({r.Columns})".Replace("_", "__") };
             mi.Click += (_, _) => _ = vm.OpenReferencingAsync(r, ValueOf);
             items.Add(mi);
+        }
+        if (vm.CanEdit)
+        {
+            items.Add(new Separator());
+            MenuItem Act(string header, Action a, string? gesture = null)
+            {
+                var mi = new MenuItem { Header = header.Replace("_", "__") };
+                if (gesture != null) mi.InputGesture = KeyGesture.Parse(gesture);
+                mi.Click += (_, _) => a();
+                return mi;
+            }
+            items.Add(Act("Edit cell", () => Grid.BeginEdit(), "F2"));
+            items.Add(Act("Set NULL", () => vm.SetCells(SelectedCells().ToList(), null), "Ctrl+D0"));
+            items.Add(Act("Set DEFAULT (new rows)", () => vm.SetCells(SelectedCells().ToList(), DbMaster.Core.Editing.ChangeSet.Default)));
+            items.Add(Act("Add row", () => OnAddRow(null, new RoutedEventArgs()), "Insert"));
+            items.Add(Act("Duplicate row", () => OnDuplicateRow(null, new RoutedEventArgs())));
+            items.Add(Act("Delete / undelete row(s)", () => OnDeleteRows(null, new RoutedEventArgs()), "Delete"));
+            items.Add(Act("Revert row", () => vm.RevertRow(e.Row), "Ctrl+Z"));
         }
         items.Add(new Separator());
         for (int i = 0; i < items.Count; i++) e.Menu.Items.Insert(i, items[i]);

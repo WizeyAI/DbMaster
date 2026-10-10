@@ -1,0 +1,235 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
+using DbMaster.App.Controls;
+using DbMaster.App.Services;
+using DbMaster.Core.Ddl;
+
+namespace DbMaster.App.Forms;
+
+public static class FormDialog
+{
+    /// <summary>Shows the form; returns true when the generated SQL was executed successfully.</summary>
+    public static async Task<bool> ShowAsync(DdlForm form)
+    {
+        if (Dialogs.TestConfirmHandler != null) return await RunHeadlessAsync(form);
+        var values = new FormValues();
+        var preview = new SqlEditor { IsReadOnly = false, MinHeight = 120 };
+        var error = new SelectableTextBlock { Classes = { "mono" }, Foreground = Icons.Brush("#F26B6B"), TextWrapping = TextWrapping.Wrap, IsVisible = false, FontSize = 12.5 };
+        var rows = new StackPanel { Spacing = 2, Margin = new Thickness(0, 0, 14, 0) };
+        var visibility = new List<(FormField f, Control c)>();
+        bool userEditedSql = false;
+        string lastGenerated = "";
+
+        void Refresh()
+        {
+            foreach (var (f, c) in visibility) c.IsVisible = f.VisibleWhen?.Invoke(values) ?? true;
+            string sql;
+            try { sql = form.BuildSql(values); }
+            catch (Exception ex) { sql = "-- " + ex.Message; }
+            if (!userEditedSql || preview.Text == lastGenerated) { preview.Text = sql; userEditedSql = false; }
+            lastGenerated = sql;
+            var problem = form.Validate?.Invoke(values);
+            error.Text = problem ?? "";
+            error.IsVisible = problem != null;
+        }
+
+        var debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+        debounce.Tick += (_, _) => { debounce.Stop(); Refresh(); };
+        void Changed() { debounce.Stop(); debounce.Start(); }
+        preview.TextChanged += (_, _) => { if (preview.Text != lastGenerated) userEditedSql = true; };
+
+        foreach (var f in form.Fields)
+        {
+            Control row;
+            switch (f)
+            {
+                case TextField t:
+                {
+                    values[t.Key] = t.Initial;
+                    var box = new TextBox
+                    {
+                        Text = t.Initial, PlaceholderText = t.Placeholder, PasswordChar = t.Password ? '•' : default, AcceptsReturn = t.Multiline,
+                        TextWrapping = t.Multiline ? TextWrapping.Wrap : TextWrapping.NoWrap, MinHeight = t.Multiline ? 90 : 0, MaxHeight = t.Multiline ? 220 : double.PositiveInfinity,
+                    };
+                    if (t.Mono) box.Classes.Add("mono");
+                    box.TextChanged += (_, _) => { values[t.Key] = box.Text; Changed(); };
+                    row = Labeled(t.Label + (t.Required ? " *" : ""), box, t.Help);
+                    break;
+                }
+                case CheckField c:
+                {
+                    values[c.Key] = c.Initial;
+                    var cb = new CheckBox { Content = new TextBlock { Text = c.Label, TextWrapping = TextWrapping.Wrap }, IsChecked = c.Initial, Margin = new Thickness(0, 4, 0, 0) };
+                    cb.IsCheckedChanged += (_, _) => { values[c.Key] = cb.IsChecked == true; Changed(); };
+                    row = c.Help == null ? cb : new StackPanel { Children = { cb, Hint(c.Help) } };
+                    break;
+                }
+                case ChoiceField ch:
+                {
+                    var initial = ch.Initial ?? ch.Items.FirstOrDefault() ?? "";
+                    values[ch.Key] = initial;
+                    Control input;
+                    if (ch.Editable)
+                    {
+                        var ac = new AutoCompleteBox { ItemsSource = ch.Items, Text = initial, FilterMode = AutoCompleteFilterMode.ContainsOrdinal, MinimumPrefixLength = 0 };
+                        ac.TextChanged += (_, _) => { values[ch.Key] = ac.Text; Changed(); };
+                        input = ac;
+                    }
+                    else
+                    {
+                        var cbx = new ComboBox { ItemsSource = ch.Items, SelectedItem = initial, HorizontalAlignment = HorizontalAlignment.Stretch };
+                        cbx.SelectionChanged += (_, _) => { values[ch.Key] = cbx.SelectedItem as string; Changed(); };
+                        input = cbx;
+                    }
+                    row = Labeled(ch.Label, input, ch.Help);
+                    break;
+                }
+                case MultiCheckField m:
+                {
+                    var selected = new List<string>(m.Initial ?? Array.Empty<string>());
+                    values[m.Key] = selected;
+                    var grid = new UniformGrid { Columns = m.Columns };
+                    foreach (var item in m.Items)
+                    {
+                        var cb = new CheckBox { Content = new TextBlock { Text = item }, IsChecked = selected.Contains(item) };
+                        cb.IsCheckedChanged += (_, _) =>
+                        {
+                            if (cb.IsChecked == true) { if (!selected.Contains(item)) selected.Add(item); }
+                            else selected.Remove(item);
+                            Changed();
+                        };
+                        grid.Children.Add(cb);
+                    }
+                    row = Labeled(m.Label, new ScrollViewer { MaxHeight = 180, Content = grid }, m.Help);
+                    break;
+                }
+                case InfoField info:
+                    row = new Border
+                    {
+                        Background = info.Warning ? new SolidColorBrush(Color.FromArgb(34, 242, 107, 107)) : (IBrush?)Application.Current!.FindResource("Bg2"),
+                        CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 8), Margin = new Thickness(0, 6, 0, 2),
+                        Child = new SelectableTextBlock { Text = info.Text, TextWrapping = TextWrapping.Wrap, Foreground = info.Warning ? Icons.Brush("#F26B6B") : null },
+                    };
+                    break;
+                default: continue;
+            }
+            visibility.Add((f, row));
+            rows.Children.Add(row);
+        }
+
+        var ok = new Button { Content = form.ExecuteText, Classes = { form.Danger ? "danger" : "primary" } };
+        var openEditor = new Button { Content = "Open in editor" };
+        var cancel = new Button { Content = "Cancel", IsCancel = true };
+        var status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Classes = { "dim" } };
+        var buttons = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 12, 0, 0) };
+        buttons.Children.Add(status);
+        var bp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        bp.Children.Add(openEditor);
+        bp.Children.Add(cancel);
+        bp.Children.Add(ok);
+        Grid.SetColumn(bp, 1);
+        buttons.Children.Add(bp);
+
+        var header = new StackPanel { Spacing = 2, Margin = new Thickness(0, 0, 0, 8) };
+        header.Children.Add(new TextBlock { Text = form.Title, Classes = { "h2" } });
+        if (form.Subtitle != null) header.Children.Add(new TextBlock { Text = form.Subtitle, Classes = { "dim" }, TextWrapping = TextWrapping.Wrap });
+
+        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto,Auto") };
+        layout.Children.Add(header);
+        var formScroll = new ScrollViewer { Content = rows, MaxHeight = 420, Margin = new Thickness(0, 0, 0, 10) };
+        Grid.SetRow(formScroll, 1);
+        layout.Children.Add(formScroll);
+        var previewBox = new DockPanel();
+        var previewLabel = new TextBlock { Text = "SQL (you can edit it before executing)", Classes = { "section" } };
+        DockPanel.SetDock(previewLabel, Dock.Top);
+        previewBox.Children.Add(previewLabel);
+        previewBox.Children.Add(new Border { BorderThickness = new Thickness(1), BorderBrush = (IBrush?)Application.Current!.FindResource("BorderBrush"), CornerRadius = new CornerRadius(6), ClipToBounds = true, Child = preview });
+        Grid.SetRow(previewBox, 2);
+        layout.Children.Add(previewBox);
+        Grid.SetRow(error, 3);
+        layout.Children.Add(error);
+        Grid.SetRow(buttons, 4);
+        layout.Children.Add(buttons);
+
+        var w = new Window
+        {
+            Title = form.Title, Width = form.Width, Height = Math.Min(760, 300 + form.Fields.Count * 58), MinHeight = 360, MinWidth = 480,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
+            Content = new Border { Padding = new Thickness(18, 16), Child = layout },
+        };
+        bool success = false;
+        cancel.Click += (_, _) => w.Close();
+        openEditor.Click += (_, _) => { form.Target.Profile.ToString(); MainHolder.Main?.OpenQuery(form.Target.Profile, form.Database ?? form.Target.Database, preview.Text); w.Close(); };
+        ok.Click += async (_, _) =>
+        {
+            Refresh();
+            var problem = form.Validate?.Invoke(values);
+            if (problem != null) { error.Text = problem; error.IsVisible = true; return; }
+            ok.IsEnabled = false;
+            status.Text = "Executing…";
+            var r = await DdlExecutor.ExecuteAsync(form.Target.Server, form.Database ?? form.Target.Database, preview.Text);
+            ok.IsEnabled = true;
+            if (!r.Success)
+            {
+                status.Text = "";
+                error.Text = r.Error + (r.FailedStatement != null ? "\n\nIn: " + (r.FailedStatement.Length > 300 ? r.FailedStatement[..300] + "…" : r.FailedStatement) : "");
+                error.IsVisible = true;
+                return;
+            }
+            success = true;
+            w.Close();
+            AppServices.History.Add(new DbMaster.Core.Storage.HistoryEntry { ConnectionId = form.Target.Profile.Id, ConnectionName = form.Target.Profile.Name, Database = form.Database ?? form.Target.Database, Sql = preview.Text });
+            Dialogs.Notify(form.Title + ": done", NotifyLevel.Success);
+            if (form.AfterSuccess != null) await form.AfterSuccess(values);
+        };
+        Refresh();
+        await Dialogs.ShowAsync<object>(w);
+        return success;
+    }
+
+    /// <summary>Tests: build with initial values and execute directly.</summary>
+    private static async Task<bool> RunHeadlessAsync(DdlForm form)
+    {
+        var values = new FormValues();
+        foreach (var f in form.Fields)
+            switch (f)
+            {
+                case TextField t: values[t.Key] = t.Initial; break;
+                case CheckField c: values[c.Key] = c.Initial; break;
+                case ChoiceField ch: values[ch.Key] = ch.Initial ?? ch.Items.FirstOrDefault(); break;
+                case MultiCheckField m: values[m.Key] = new List<string>(m.Initial ?? Array.Empty<string>()); break;
+            }
+        HeadlessValues?.Invoke(form, values);
+        if (form.Validate?.Invoke(values) is { } problem) throw new InvalidOperationException(problem);
+        var sql = form.BuildSql(values);
+        LastHeadlessSql = sql;
+        var r = await DdlExecutor.ExecuteAsync(form.Target.Server, form.Database ?? form.Target.Database, sql);
+        if (!r.Success) throw new InvalidOperationException(r.Error + "\n" + sql);
+        if (form.AfterSuccess != null) await form.AfterSuccess(values);
+        return true;
+    }
+
+    public static Action<DdlForm, FormValues>? HeadlessValues { get; set; }
+    public static string? LastHeadlessSql { get; private set; }
+
+    private static Control Labeled(string label, Control input, string? help)
+    {
+        var p = new StackPanel { Spacing = 3, Margin = new Thickness(0, 4, 0, 0) };
+        p.Children.Add(new TextBlock { Text = label, Classes = { "dim" }, FontSize = 12 });
+        p.Children.Add(input);
+        if (help != null) p.Children.Add(Hint(help));
+        return p;
+    }
+
+    private static TextBlock Hint(string text) => new() { Text = text, Classes = { "faint" }, FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
+}
+
+/// <summary>Lets static helpers reach the main view model.</summary>
+public static class MainHolder
+{
+    public static ViewModels.MainViewModel? Main { get; set; }
+}

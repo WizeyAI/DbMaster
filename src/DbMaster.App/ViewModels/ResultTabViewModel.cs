@@ -2,6 +2,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DbMaster.App.Controls.Data;
 using DbMaster.App.Services;
+using DbMaster.Core.Catalog;
+using DbMaster.Core.Editing;
 using DbMaster.Core.Query;
 using DbMaster.Core.Transfer;
 
@@ -21,9 +23,102 @@ public sealed partial class ResultTabViewModel : ObservableObject
         Result = result;
         _title = $"Result {number}";
         Source = new ListGridSource(result.Columns.Select(GridColumn.From).ToList(), new List<string?[]>());
+        _gridSource = Source;
     }
 
     public string Statement => Result.Statement;
+
+    // ------------------------------------------------------------------ editable results (single table with a key)
+
+    [ObservableProperty] private bool _canEdit;
+    [ObservableProperty] private bool _isEditing;
+    [ObservableProperty] private int _pendingChanges;
+    [ObservableProperty] private string? _editError;
+    [ObservableProperty] private IGridSource? _gridSource;
+    private DbTarget? _target;
+    private DbObject? _table;
+    private RowIdentity? _identity;
+    private List<ColumnInfo> _tableCols = new();
+    private List<string> _realNames = new();
+    public string EditHint => _table == null ? "" : $"Editing {_table.QualifiedName}";
+
+    partial void OnIsEditingChanged(bool value)
+    {
+        if (value && _table != null)
+        {
+            var cols = _realNames.Select((n, i) =>
+            {
+                var info = _tableCols.First(c => c.Name == n);
+                return new GridColumn { Name = n, TypeName = info.DataType, TypeOid = info.TypeOid, IsKey = info.IsPrimaryKey, IsReadOnly = info.Generated != "" };
+            }).ToList();
+            var rows = Enumerable.Range(0, Source.TotalRows).Select(i => (string?[])Source.RowAt(i).Clone()).ToList();
+            var src = new EditableGridSource(cols, rows, 0);
+            src.ChangesChanged += (_, _) => PendingChanges = src.ChangeCount;
+            GridSource = src;
+        }
+        else
+        {
+            GridSource = Source;
+            PendingChanges = 0;
+        }
+    }
+
+    public async Task DetectEditableAsync(DbTarget target)
+    {
+        try
+        {
+            var oids = Result.Columns.Select(c => c.TableOid).Distinct().ToList();
+            if (oids.Count != 1 || oids[0] == 0 || Result.Columns.Any(c => c.ColumnAttnum is null or <= 0)) return;
+            if (Result.Columns.Select(c => c.ColumnAttnum).Distinct().Count() != Result.Columns.Count) return;
+            var cat = new CatalogService(target.Server, target.Database);
+            var rel = await cat.ResolveRelationAsync(oids[0]);
+            if (rel == null || rel.Kind is not (ObjectKind.Table or ObjectKind.PartitionedTable)) return;
+            var cols = await cat.ListColumnsAsync(rel.Oid);
+            var names = Result.Columns.Select(c => cols.FirstOrDefault(x => x.Attnum == c.ColumnAttnum)?.Name).ToList();
+            if (names.Any(n => n == null)) return;
+            var key = await cat.FindRowKeyAsync(rel.Oid);
+            if (key.Count == 0 || !key.All(names.Contains)) return;
+            _target = target;
+            _table = rel;
+            _tableCols = cols;
+            _realNames = names!;
+            _identity = new RowIdentity(key, false);
+            CanEdit = !target.Profile.ReadOnly;
+            OnPropertyChanged(nameof(EditHint));
+        }
+        catch { /* not editable */ }
+    }
+
+    [RelayCommand]
+    private async Task SaveEditsAsync()
+    {
+        if (GridSource is not EditableGridSource src || _target == null || _table == null || _identity == null) return;
+        var editCols = _tableCols.Select(c => new EditColumn(c.Name, c.DataType, c.Generated != "", c.Identity == "a")).ToList();
+        var changes = src.BuildChanges(_identity, n => _realNames.Contains(n));
+        var sql = ChangeSet.BuildStatements(_table.QualifiedName, editCols, _identity, changes, returning: false);
+        if (sql.Count == 0) return;
+        if (_target.Profile.IsProduction && await Dialogs.SqlPreviewAsync("Save changes", ChangeSet.Preview(sql), "Save", danger: true, note: "PRODUCTION connection") == null) return;
+        await using var conn = await _target.Server.OpenConnectionAsync(_target.Database);
+        var r = await ChangeSet.ApplyAsync(conn, sql);
+        if (!r.Success) { EditError = r.Error; return; }
+        EditError = null;
+        src.AcceptChanges(changes.Where(c => c.Kind != ChangeKind.Update || c.Values.Count > 0).ToList(), r.Returned, r.ReturnedColumns);
+        // write accepted values back to the read-only result so leaving edit mode shows them
+        Source.ReplaceRows(Enumerable.Range(0, src.RowCount).Select(i => (string?[])src.GetRowValues(i).Clone()).ToList());
+        Dialogs.Notify($"Saved {sql.Count} change(s) to {_table.Name}", NotifyLevel.Success);
+    }
+
+    [RelayCommand]
+    private async Task PreviewEditsAsync()
+    {
+        if (GridSource is not EditableGridSource src || _table == null || _identity == null) return;
+        var editCols = _tableCols.Select(c => new EditColumn(c.Name, c.DataType, c.Generated != "", c.Identity == "a")).ToList();
+        var sql = ChangeSet.BuildStatements(_table.QualifiedName, editCols, _identity, src.BuildChanges(_identity, n => _realNames.Contains(n)), returning: false);
+        await Dialogs.SqlPreviewAsync("Pending changes", ChangeSet.Preview(sql), "Close");
+    }
+
+    [RelayCommand]
+    private void DiscardEdits() => (GridSource as EditableGridSource)?.DiscardChanges();
 
     public void Append(IReadOnlyList<string?[]> rows)
     {

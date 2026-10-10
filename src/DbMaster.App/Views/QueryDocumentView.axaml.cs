@@ -22,12 +22,24 @@ public partial class QueryDocumentView : UserControl, IQueryEditorHost
         Editor.TextChanged += (_, _) => { if (!_loadingText && _vm != null) _vm.IsDirty = _vm.FilePath != null || _vm.IsDirty; };
         Editor.CaretMoved += (_, _) => { var (l, c) = Editor.CaretPosition; CaretText.Text = $"Ln {l}, Col {c}"; };
         Editor.SchemaProvider = () => _vm?.Schema;
-        Grid.HeaderClicked += (_, e) => _vm?.SelectedResult?.HeaderClicked(e.Column);
-        Grid.CellDoubleClicked += (_, e) => ShowCell(e.Row, e.Column);
+        Grid.HeaderClicked += (_, e) => { if (_vm?.SelectedResult is { IsEditing: false } r) r.HeaderClicked(e.Column); };
+        Grid.CellDoubleClicked += async (_, e) =>
+        {
+            if (_vm?.SelectedResult is { IsEditing: true } && Grid.Source is { } src && !src.Columns[e.Column].IsReadOnly)
+            {
+                var v = src.GetCell(e.Row, e.Column);
+                if (v == null || (v.Length < 200 && !v.Contains('\n') && !src.Columns[e.Column].IsJson)) Grid.BeginEdit();
+                else { var (changed, nv) = await CellViewer.Show(src.Columns[e.Column], v, true); if (changed) src.SetCell(e.Row, e.Column, nv); }
+                return;
+            }
+            ShowCell(e.Row, e.Column);
+        };
+        Grid.DeleteRequested += (_, _) => (Grid.Source as EditableGridSource)?.DeleteRows(Grid.SelectedRows().ToList());
+        Grid.InsertRequested += (_, _) => { if (Grid.Source is EditableGridSource es) { var at = es.AddRow(Grid.CurrentRow + 1); Grid.SelectCell(at, 0); } };
         Grid.ContextMenuBuilding += (_, e) =>
         {
             if (e.Row < 0 || e.Column < 0) return;
-            var view = new MenuItem { Header = "View value…" };
+            var view = new MenuItem { Header = "View value…".Replace("_", "__") };
             view.Click += (_, _) => ShowCell(e.Row, e.Column);
             e.Menu.Items.Insert(0, view);
             e.Menu.Items.Insert(1, new Separator());

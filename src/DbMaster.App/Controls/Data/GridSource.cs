@@ -84,6 +84,14 @@ public class ListGridSource : IGridSource
         RaiseData();
     }
 
+    public void ReplaceRows(List<string?[]> rows)
+    {
+        Rows.Clear();
+        Rows.AddRange(rows);
+        Rebuild();
+        RaiseData();
+    }
+
     public void SetColumns(List<GridColumn> cols)
     {
         _columns = cols;

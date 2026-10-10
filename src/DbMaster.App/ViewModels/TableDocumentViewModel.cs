@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using DbMaster.App.Controls.Data;
 using DbMaster.App.Services;
 using DbMaster.Core.Catalog;
+using DbMaster.Core.Editing;
 using DbMaster.Core.Query;
 using DbMaster.Core.Sql;
 using DbMaster.Core.Storage;
@@ -41,6 +42,13 @@ public partial class TableDocumentViewModel : DocumentViewModel
     [ObservableProperty] private IGridSource? _dataSource;
     [ObservableProperty] private string _ddl = "";
     [ObservableProperty] private bool _structureLoaded;
+    [ObservableProperty] private bool _canEdit;
+    [ObservableProperty] private string? _readOnlyReason;
+    [ObservableProperty] private int _pendingChanges;
+    public bool HasChanges => PendingChanges > 0;
+    partial void OnPendingChangesChanged(int value) { OnPropertyChanged(nameof(HasChanges)); IsDirty = value > 0; }
+    protected RowIdentity? Identity;
+    public EditableGridSource? Editable => DataSource as EditableGridSource;
 
     public ObservableCollection<InfoTable> StructureTables { get; } = new();
     [ObservableProperty] private InfoTable? _selectedStructure;
@@ -86,13 +94,34 @@ public partial class TableDocumentViewModel : DocumentViewModel
                 .Select(k => new FkLink(k.Columns.Split(", "), k.RefTable!, (k.RefColumns ?? "").Split(", "), k.Name)).ToList();
         }
         catch (Exception ex) { Error = ex.Message; }
+        await DetectEditabilityAsync(cat);
         if (HasData) await LoadAsync();
         else SelectedTab = 2;
     }
 
     // ------------------------------------------------------------------ data
 
-    protected virtual string SelectList => "*";
+    protected virtual string SelectList => Identity?.UseCtid == true ? "ctid::text AS __dbm_ctid, *" : "*";
+
+    private async Task DetectEditabilityAsync(CatalogService cat)
+    {
+        if (Object.Kind is not (ObjectKind.Table or ObjectKind.PartitionedTable or ObjectKind.ForeignTable))
+        {
+            ReadOnlyReason = Object.Kind is ObjectKind.View or ObjectKind.MaterializedView ? "Views are read-only here; edit the base tables or use SQL." : "Read-only";
+            return;
+        }
+        if (Target.Profile.ReadOnly) { ReadOnlyReason = "Connection is read-only"; return; }
+        try
+        {
+            var key = await cat.FindRowKeyAsync(Object.Oid);
+            if (key.Count > 0) Identity = new RowIdentity(key, false);
+            else if (Object.Kind == ObjectKind.Table) Identity = RowIdentity.Ctid;
+            else { ReadOnlyReason = "No primary or unique key: rows cannot be identified safely."; return; }
+            CanEdit = true;
+            ReadOnlyReason = Identity.UseCtid ? "No primary key: rows are identified by ctid (physical location)." : null;
+        }
+        catch (Exception ex) { ReadOnlyReason = ex.Message; }
+    }
 
     public string BuildSql(bool forCount = false)
     {
@@ -147,13 +176,123 @@ public partial class TableDocumentViewModel : DocumentViewModel
         }
     }
 
-    protected virtual Task<bool> BeforeReloadAsync() => Task.FromResult(true);
+    protected virtual async Task<bool> BeforeReloadAsync()
+    {
+        if (!HasChanges) return true;
+        return await Dialogs.ConfirmAsync("Unsaved changes", $"Discard {PendingChanges} pending change(s) and reload?", "Discard and reload", danger: true);
+    }
 
     protected virtual void ApplyResult(QueryResult result)
     {
         var cols = result.Columns.Select(GridColumn.From).ToList();
         MarkKeyColumns(cols);
-        DataSource = new ListGridSource(cols, result.Rows);
+        if (CanEdit)
+        {
+            foreach (var c in cols)
+            {
+                var info = ColumnInfos.FirstOrDefault(x => x.Name == c.Name);
+                c.IsReadOnly = info == null || info.Generated != "";
+            }
+            var src = new EditableGridSource(cols, result.Rows, Identity!.UseCtid ? 1 : 0);
+            src.ChangesChanged += (_, _) => PendingChanges = src.ChangeCount;
+            DataSource = src;
+            PendingChanges = 0;
+        }
+        else DataSource = new ListGridSource(cols, result.Rows);
+    }
+
+    // ------------------------------------------------------------------ editing
+
+    public int AddRow(int after, bool duplicate = false)
+    {
+        if (Editable is not { } src) return -1;
+        var copy = duplicate && after >= 0 && after < src.RowCount ? (string?[])src.GetRowValues(after).Clone() : null;
+        if (copy != null)
+        {
+            // keys and identity/serial defaults must not be copied
+            for (int i = 0; i < src.AllColumnNames.Count; i++)
+            {
+                var info = ColumnInfos.FirstOrDefault(x => x.Name == src.AllColumnNames[i]);
+                if (info == null || info.IsPrimaryKey || info.Identity != "" || info.Generated != "" || (info.Default?.StartsWith("nextval(") ?? false)) copy[i] = ChangeSet.Default;
+            }
+        }
+        return src.AddRow(after + 1, copy);
+    }
+
+    public void DeleteRows(IEnumerable<int> rows) => Editable?.DeleteRows(rows);
+
+    public void SetCells(IEnumerable<(int row, int col)> cells, string? value)
+    {
+        if (Editable is not { } src) return;
+        foreach (var (r, c) in cells)
+        {
+            if (value == ChangeSet.Default && src.GetRowState(r) != CellState.Inserted) continue; // DEFAULT only makes sense for new rows
+            src.SetCell(r, c, value);
+        }
+    }
+
+    public void RevertRow(int row) => Editable?.RevertRow(row);
+
+    private (List<RowChange> changes, List<string> sql)? BuildChangeSql()
+    {
+        if (Editable is not { } src || Identity == null) return null;
+        var editCols = ColumnInfos.Select(c => new EditColumn(c.Name, c.DataType, c.Generated != "", c.Identity == "a")).ToList();
+        var changes = src.BuildChanges(Identity, name => editCols.Any(c => c.Name == name && !c.IsGenerated));
+        var sql = ChangeSet.BuildStatements(Object.QualifiedName, editCols, Identity, changes);
+        return (changes, sql);
+    }
+
+    [RelayCommand]
+    public async Task PreviewChangesAsync()
+    {
+        var built = BuildChangeSql();
+        if (built == null || built.Value.sql.Count == 0) return;
+        var edited = await Dialogs.SqlPreviewAsync("Pending changes", ChangeSet.Preview(built.Value.sql), "Open in editor");
+        if (edited != null) Main.OpenQuery(Target.Profile, Target.Database, edited);
+    }
+
+    [RelayCommand]
+    public async Task SaveChangesAsync()
+    {
+        var built = BuildChangeSql();
+        if (built == null) return;
+        var (changes, sql) = built.Value;
+        if (sql.Count == 0) { Editable?.DiscardChanges(); return; }
+        if (Target.Profile.IsProduction || (AppServices.Settings.ConfirmDestructive && changes.Any(c => c.Kind == ChangeKind.Delete)))
+        {
+            if (await Dialogs.SqlPreviewAsync("Save changes", ChangeSet.Preview(sql), "Save", danger: true,
+                    note: Target.Profile.IsProduction ? "This is a PRODUCTION connection. Review the statements below." : "This change set deletes rows.") == null) return;
+        }
+        IsBusy = true;
+        StatusMessage = "Saving…";
+        try
+        {
+            await using var conn = await Target.Server.OpenConnectionAsync(Target.Database);
+            var r = await ChangeSet.ApplyAsync(conn, sql);
+            if (!r.Success)
+            {
+                Error = $"Nothing was saved. Statement {r.Statement + 1} failed:\n{r.Error}";
+                StatusMessage = "Save failed";
+                return;
+            }
+            var applied = changes.Where(c => c.Kind != ChangeKind.Update || c.Values.Count > 0).ToList();
+            Editable!.AcceptChanges(applied, r.Returned, r.ReturnedColumns);
+            Error = null;
+            StatusMessage = $"Saved {sql.Count} change(s)";
+            Dialogs.Notify($"Saved {sql.Count} change(s) to {Object.Name}", NotifyLevel.Success);
+            AppServices.History.Add(new HistoryEntry { ConnectionId = Target.Profile.Id, ConnectionName = Target.Profile.Name, Database = Target.Database, Sql = ChangeSet.Preview(sql), Rows = sql.Count });
+        }
+        catch (Exception ex) { Error = ex.Message; }
+        finally { IsBusy = false; }
+    }
+
+    [RelayCommand]
+    public void DiscardChanges() => Editable?.DiscardChanges();
+
+    public override async Task<bool> CanCloseAsync()
+    {
+        if (!HasChanges) return true;
+        return await Dialogs.ConfirmAsync("Unsaved changes", $"{Object.Name} has {PendingChanges} unsaved change(s). Close and discard them?", "Discard", danger: true);
     }
 
     protected void MarkKeyColumns(List<GridColumn> cols)

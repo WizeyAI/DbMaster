@@ -15,10 +15,13 @@ public static class MenuBuilder
         return menu;
     }
 
+    /// <summary>Menu headers treat '_' as an access-key marker; double it so names like customer_id show as written.</summary>
+    public static string Esc(string s) => s.Replace("_", "__");
+
     public static Control Item(MenuAction a)
     {
         if (a.IsSeparator) return new Separator();
-        var mi = new MenuItem { Header = a.Header, IsEnabled = a.IsEnabled };
+        var mi = new MenuItem { Header = Esc(a.Header), IsEnabled = a.IsEnabled };
         if (a.Icon is { } k) mi.Icon = new MaterialIcon { Kind = k, Width = 15, Height = 15, Foreground = a.Danger ? Icons.Brush("#F26B6B") : null };
         if (a.Danger) mi.Foreground = Icons.Brush("#F26B6B");
         if (a.Gesture != null) { try { mi.InputGesture = KeyGesture.Parse(a.Gesture); } catch { /* display only */ } }

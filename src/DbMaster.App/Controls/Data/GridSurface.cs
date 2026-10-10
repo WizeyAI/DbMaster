@@ -710,14 +710,14 @@ public sealed class GridSurface : Control
         var menu = new ContextMenu();
         MenuItem Item(string header, Action a, string? gesture = null)
         {
-            var mi = new MenuItem { Header = header };
+            var mi = new MenuItem { Header = header.Replace("_", "__") };
             if (gesture != null) mi.InputGesture = KeyGesture.Parse(gesture);
             mi.Click += (_, _) => a();
             return mi;
         }
         menu.Items.Add(Item("Copy", () => _ = _host.CopyAsync(TextFormat.Tsv, false, _wholeRowSelect), "Ctrl+C"));
         menu.Items.Add(Item("Copy with headers", () => _ = _host.CopyAsync(TextFormat.Tsv, true, _wholeRowSelect), "Ctrl+Shift+C"));
-        var copyAs = new MenuItem { Header = "Copy as" };
+        var copyAs = new MenuItem { Header = "Copy as".Replace("_", "__") };
         copyAs.Items.Add(Item("CSV", () => _ = _host.CopyAsync(TextFormat.Csv, true, _wholeRowSelect)));
         copyAs.Items.Add(Item("JSON", () => _ = _host.CopyAsync(TextFormat.Json, true, true)));
         copyAs.Items.Add(Item("SQL INSERT", () => _ = _host.CopyAsync(TextFormat.SqlInsert, true, true)));

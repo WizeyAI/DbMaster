@@ -32,6 +32,28 @@ public partial class ObjectDocumentViewModel : DocumentViewModel
         Subtitle = $"{target.Profile.Name} · {target.Database}" + (string.IsNullOrEmpty(obj.Schema) ? "" : $" · {obj.Schema}");
         Icon = Icons.For(obj.Kind);
         KindLabel = DbObject.KindSql(obj.Kind).ToLowerInvariant();
+        IsEditable = obj.Kind is ObjectKind.Function or ObjectKind.Procedure or ObjectKind.TriggerFunction or ObjectKind.WindowFunction or ObjectKind.View
+            || (obj.Kind == ObjectKind.Trigger && target.Server.ServerVersionNum >= 140000);
+    }
+
+    /// <summary>Set by the view: returns the editor's current text.</summary>
+    public Func<string>? EditorText { get; set; }
+
+    [RelayCommand]
+    private async Task ApplyAsync()
+    {
+        var sql = EditorText?.Invoke() ?? Ddl;
+        if (Object.Kind == ObjectKind.Trigger) sql = System.Text.RegularExpressions.Regex.Replace(sql, @"^\s*CREATE\s+TRIGGER", "CREATE OR REPLACE TRIGGER", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (Target.Profile.IsProduction && !await Dialogs.ConfirmAsync("Production", "Apply this definition on a PRODUCTION connection?", "Apply", danger: true)) return;
+        IsBusy = true;
+        Error = null;
+        var r = await DbMaster.Core.Ddl.DdlExecutor.ExecuteAsync(Target.Server, Target.Database, sql);
+        IsBusy = false;
+        if (!r.Success) { Error = r.Error; return; }
+        IsDirty = false;
+        AppServices.Caches.Invalidate(Target.Server, Target.Database);
+        Dialogs.Notify($"{Object.DisplayName} updated", NotifyLevel.Success);
+        await LoadAsync();
     }
 
     [RelayCommand]

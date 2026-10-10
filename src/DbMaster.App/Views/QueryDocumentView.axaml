@@ -106,6 +106,9 @@
               </StackPanel>
             </ToggleButton>
             <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" Margin="6,2" IsVisible="{Binding SelectedResult, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <ToggleButton Classes="tool" IsChecked="{Binding SelectedResult.IsEditing}" IsVisible="{Binding SelectedResult.CanEdit}" ToolTip.Tip="Edit this result (single table with a key)">
+                <StackPanel Orientation="Horizontal" Spacing="4"><mi:MaterialIcon Kind="PencilOutline" Classes="sm" /><TextBlock Text="Edit" FontSize="12" /></StackPanel>
+              </ToggleButton>
               <TextBox Classes="search" Width="200" MinHeight="24" Padding="6,2" FontSize="12" PlaceholderText="Filter rows" Text="{Binding SelectedResult.QuickFilter}" />
               <Button Classes="tool" ToolTip.Tip="Export">
                 <mi:MaterialIcon Kind="Export" Classes="sm" />
@@ -125,7 +128,24 @@
           </Grid>
         </Border>
         <Panel>
-          <d:DataGridView x:Name="Grid" Source="{Binding SelectedResult.Source}" IsVisible="{Binding SelectedResult, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <DockPanel IsVisible="{Binding SelectedResult, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}" Padding="10,4" IsVisible="{Binding SelectedResult.IsEditing}">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <mi:MaterialIcon Kind="PencilOutline" Foreground="{DynamicResource Accent}" />
+                  <TextBlock Text="{Binding SelectedResult.EditHint}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding SelectedResult.PendingChanges, StringFormat='· {0} pending'}" VerticalAlignment="Center" Classes="dim" />
+                  <TextBlock Text="{Binding SelectedResult.EditError}" Foreground="{DynamicResource Danger}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="500" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                  <Button Content="Discard" Command="{Binding SelectedResult.DiscardEditsCommand}" />
+                  <Button Content="Preview SQL" Command="{Binding SelectedResult.PreviewEditsCommand}" />
+                  <Button Content="Save" Classes="primary" Command="{Binding SelectedResult.SaveEditsCommand}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <d:DataGridView x:Name="Grid" Source="{Binding SelectedResult.GridSource}" />
+          </DockPanel>
           <ListBox Classes="flat" ItemsSource="{Binding Messages}" IsVisible="{Binding ShowMessages}" Background="{DynamicResource Bg1}">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:MessageVm">

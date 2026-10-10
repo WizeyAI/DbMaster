@@ -51,6 +51,14 @@ public partial class ExplorerView : UserControl
                 await vm.RefreshAsync(n);
                 e.Handled = true;
                 break;
+            case Key.F2 when n.Object != null && n.Target != null && n.Type == NodeType.Object:
+                await Forms.DdlActions.RenameAsync(vm.Main, n, n.Target, n.Object);
+                e.Handled = true;
+                break;
+            case Key.Delete when n.Object != null && n.Target != null && n.Type == NodeType.Object:
+                await Forms.DdlActions.DropAsync(vm.Main, n, n.Target, n.Object);
+                e.Handled = true;
+                break;
             case Key.C when e.KeyModifiers.HasFlag(KeyModifiers.Control):
                 await Services.Dialogs.CopyTextAsync(n.Object?.IsRoutine == true ? n.Object.Signature : n.Object?.QualifiedName ?? n.Label);
                 e.Handled = true;

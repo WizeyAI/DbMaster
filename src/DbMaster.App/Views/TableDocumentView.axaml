@@ -34,6 +34,16 @@
               <Button Classes="tool" Command="{Binding LoadCommand}" ToolTip.Tip="Refresh (F5)"><mi:MaterialIcon Kind="Refresh" /></Button>
               <Button Classes="tool" Command="{Binding CancelCommand}" IsVisible="{Binding IsLoading}" ToolTip.Tip="Cancel"><mi:MaterialIcon Kind="StopCircleOutline" Foreground="{DynamicResource Danger}" /></Button>
               <Rectangle Classes="vsep" />
+              <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding CanEdit}">
+                <Button Classes="tool" Click="OnAddRow" ToolTip.Tip="Add row (Insert)"><mi:MaterialIcon Kind="TablePlus" Foreground="{DynamicResource Success}" /></Button>
+                <Button Classes="tool" Click="OnDuplicateRow" ToolTip.Tip="Duplicate row"><mi:MaterialIcon Kind="ContentDuplicate" /></Button>
+                <Button Classes="tool" Click="OnDeleteRows" ToolTip.Tip="Delete selected rows (Delete)"><mi:MaterialIcon Kind="TableMinus" Foreground="{DynamicResource Danger}" /></Button>
+                <Button Classes="tool" Click="OnSetNull" ToolTip.Tip="Set selected cells to NULL (Ctrl+0)"><TextBlock Text="NULL" FontSize="11" FontWeight="SemiBold" /></Button>
+                <Rectangle Classes="vsep" />
+              </StackPanel>
+              <Border Classes="chip" IsVisible="{Binding !CanEdit}" ToolTip.Tip="{Binding ReadOnlyReason}" Margin="2,0,6,0">
+                <StackPanel Orientation="Horizontal" Spacing="4"><mi:MaterialIcon Kind="LockOutline" Width="12" Height="12" /><TextBlock Text="read-only" FontSize="11" Classes="dim" /></StackPanel>
+              </Border>
             </StackPanel>
             <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto,Auto" Margin="4,0">
               <TextBlock Text="WHERE" Classes="faint" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -82,6 +92,21 @@
             <Button Grid.Column="2" Classes="link" Command="{Binding OpenSqlInEditorCommand}" ToolTip.Tip="Open this query in a new editor tab">
               <TextBlock Text="{Binding LastSql, Converter={x:Static vm:TabConverters.OneLine}}" FontSize="11.5" Classes="mono" MaxWidth="600" TextTrimming="CharacterEllipsis" />
             </Button>
+          </Grid>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="0,1,0,0" Padding="12,6" IsVisible="{Binding HasChanges}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <mi:MaterialIcon Kind="PencilOutline" Foreground="{DynamicResource Accent}" />
+              <TextBlock Text="{Binding PendingChanges, StringFormat='{}{0} pending change(s) — nothing is written until you save'}" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+              <Button Content="Discard" Command="{Binding DiscardChangesCommand}" />
+              <Button Content="Preview SQL" Command="{Binding PreviewChangesCommand}" />
+              <Button Classes="primary" Command="{Binding SaveChangesCommand}" ToolTip.Tip="Ctrl+S">
+                <StackPanel Orientation="Horizontal" Spacing="6"><mi:MaterialIcon Kind="ContentSave" Foreground="White" /><TextBlock Text="Save" Foreground="White" /></StackPanel>
+              </Button>
+            </StackPanel>
           </Grid>
         </Border>
         <Border DockPanel.Dock="Top" Background="#22F26B6B" Padding="12,8" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">

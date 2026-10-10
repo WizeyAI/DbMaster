@@ -15,6 +15,9 @@
           <Border Classes="chip"><TextBlock Text="{Binding KindLabel}" FontSize="11" Classes="dim" /></Border>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" x:Name="Actions">
+          <Button Classes="primary" Command="{Binding ApplyCommand}" IsVisible="{Binding IsEditable}" ToolTip.Tip="Run the definition (CREATE OR REPLACE) — Ctrl+S" Margin="0,0,6,0">
+            <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="ContentSave" Foreground="White" /><TextBlock Text="Apply" Foreground="White" /></StackPanel>
+          </Button>
           <Button Classes="tool" Command="{Binding LoadCommand}" ToolTip.Tip="Refresh"><mi:MaterialIcon Kind="Refresh" /></Button>
           <Button Classes="tool" Command="{Binding OpenInEditorCommand}">
             <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="CodeTags" /><TextBlock Text="Open in editor" /></StackPanel>

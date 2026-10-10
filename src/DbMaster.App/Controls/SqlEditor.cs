@@ -138,6 +138,7 @@ public sealed class SqlEditor : UserControl
 
     private void ApplyTheme()
     {
+        if (VisualRoot == null && _tm != null) return; // detached: nothing to repaint
         var variant = ActualThemeVariant;
         if (_themeApplied == variant && _tm != null) return;
         _themeApplied = variant;
@@ -149,8 +150,8 @@ public sealed class SqlEditor : UserControl
             _tm.SetGrammar(_registry.GetScopeByLanguageId("sql"));
         }
         else _tm.SetTheme(_registry.LoadTheme(dark ? ThemeName.DarkPlus : ThemeName.LightPlus));
-        _editor.Background = (IBrush?)this.FindResource("Bg1") ?? Brushes.Transparent;
-        _editor.LineNumbersForeground = (IBrush?)this.FindResource("TextFaint") ?? Brushes.Gray;
+        _editor.Background = this.FindResource("Bg1") as IBrush ?? Brushes.Transparent;
+        _editor.LineNumbersForeground = this.FindResource("TextFaint") as IBrush ?? Brushes.Gray;
         _editor.TextArea.SelectionBrush = new SolidColorBrush(dark ? Color.Parse("#264F78") : Color.Parse("#ADD6FF"));
         _editor.TextArea.TextView.CurrentLineBackground = new SolidColorBrush(dark ? Color.Parse("#1F232B") : Color.Parse("#F3F6FA"));
         _editor.TextArea.TextView.CurrentLineBorder = new Pen(Brushes.Transparent);

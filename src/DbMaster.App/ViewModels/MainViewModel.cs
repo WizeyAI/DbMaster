@@ -42,6 +42,7 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel()
     {
         Explorer = new ExplorerViewModel(this);
+        Forms.MainHolder.Main = this;
         Palette = new CommandPaletteViewModel(this);
         Dialogs.Notified += (text, level) =>
         {
