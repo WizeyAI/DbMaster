@@ -1,6 +1,6 @@
 # DbMaster — PostgreSQL Desktop Manager for Windows
 
-**Status:** In development (C# / .NET, portable)
+**Status:** 1.0 — all phases delivered (C# / .NET, portable)
 **Date:** 2026-10-10
 **Scope:** PostgreSQL only · Windows 10/11 first · "A to Z" management · fast, never blocks, visually smooth
 
@@ -291,6 +291,8 @@ Estimates assume one full-time developer working with AI assistance; two develop
 - Performance regression suite gating releases; opt-in crash reporting; code signing; winget; stable/beta update channels; portable zip; documentation and onboarding tour.
 
 **Exit:** 1.0 release.
+
+**Delivered:** settings with live apply (theme, accent, density, editor and grid fonts, NULL display, safety, pg tools detection, data folder), remappable window shortcuts with conflict detection, opt-in bring-your-own-key AI assistant on the official Anthropic SDK (natural language to SQL with schema context, explain, fix last error, optimize; streaming; cached schema prefix; server-side refusal fallback), live status bar, screen-reader names for icon buttons and custom-drawn controls, resilience against unexpected UI errors (logged, app keeps running), startup-time check in the test suite, portable 1.0 build. Not done, by decision: installer, code signing, winget and update channels (portable zip only at this stage), workspaces and split tabs (backlog).
 
 ### Backlog (after 1.0)
 macOS/Linux builds · ARM64 Windows · plugin API · encrypted team sync of connection profiles · scheduled backups via Windows Task Scheduler · an MCP server so AI agents can use the app's connections with consent.

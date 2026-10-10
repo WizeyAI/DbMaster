@@ -49,6 +49,26 @@ public sealed class DataGridView : Avalonia.Controls.Grid
         _v.PropertyChanged += (_, e) => { if (e.Property == RangeBase.ValueProperty) _surface.SetOffset(_surface.HOffset, _v.Value); };
         _h.PropertyChanged += (_, e) => { if (e.Property == RangeBase.ValueProperty) _surface.SetOffset(_h.Value, _surface.VOffset); };
         ClipToBounds = true;
+        Avalonia.Automation.AutomationProperties.SetName(this, "Data grid");
+        Avalonia.Automation.AutomationProperties.SetHelpText(this, "Arrow keys move between cells, Ctrl+C copies, F2 edits when editing is available.");
+        AttachedToVisualTree += (_, _) => { if (FollowSettings) { ApplySettings(); Services.AppServices.SettingsChanged += ApplySettings; } };
+        DetachedFromVisualTree += (_, _) => Services.AppServices.SettingsChanged -= ApplySettings;
+    }
+
+    /// <summary>When true (default) font size, density, stripes, row numbers and NULL text follow the app settings.</summary>
+    public bool FollowSettings { get; set; } = true;
+
+    public void ApplySettings()
+    {
+        var s = Services.AppServices.Settings;
+        NullText = string.IsNullOrEmpty(s.NullDisplay) ? "NULL" : s.NullDisplay;
+        AlternateRows = s.AlternateRowColors;
+        ShowRowNumbers = s.ShowRowNumbers;
+        CellFontSize = Math.Clamp(s.GridFontSize, 9, 24);
+        Compact = s.Density == DbMaster.Core.Settings.Density.Compact;
+        _surface.InvalidateMetrics();
+        UpdateScroll();
+        _surface.InvalidateVisual();
     }
 
     public static readonly StyledProperty<IGridSource?> SourceProperty = AvaloniaProperty.Register<DataGridView, IGridSource?>(nameof(Source));

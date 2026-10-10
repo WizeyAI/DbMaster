@@ -8,22 +8,6 @@
         Title="DbMaster" Width="1360" Height="840" MinWidth="760" MinHeight="480"
         WindowStartupLocation="CenterScreen"
         Icon="avares://DbMaster/Assets/dbmaster.ico">
-  <Window.KeyBindings>
-    <KeyBinding Gesture="Ctrl+T" Command="{Binding NewQueryTabCommand}" />
-    <KeyBinding Gesture="Ctrl+K" Command="{Binding OpenPaletteCommand}" />
-    <KeyBinding Gesture="Ctrl+P" Command="{Binding OpenPaletteCommand}" />
-    <KeyBinding Gesture="Ctrl+Shift+P" Command="{Binding OpenCommandsCommand}" />
-    <KeyBinding Gesture="Ctrl+W" Command="{Binding CloseDocumentCommand}" CommandParameter="{x:Null}" />
-    <KeyBinding Gesture="Ctrl+F4" Command="{Binding CloseDocumentCommand}" CommandParameter="{x:Null}" />
-    <KeyBinding Gesture="Ctrl+Shift+T" Command="{Binding ReopenClosedCommand}" />
-    <KeyBinding Gesture="Ctrl+Tab" Command="{Binding NextDocumentCommand}" CommandParameter="1" />
-    <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding NextDocumentCommand}" CommandParameter="-1" />
-    <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenFileCommand}" />
-    <KeyBinding Gesture="Ctrl+H" Command="{Binding OpenHistoryCommand}" />
-    <KeyBinding Gesture="Ctrl+B" Command="{Binding ToggleExplorerCommand}" />
-    <KeyBinding Gesture="Ctrl+Shift+N" Command="{Binding NewConnectionCommand}" />
-    <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding OpenSettingsCommand}" />
-  </Window.KeyBindings>
 
   <Panel>
     <DockPanel>

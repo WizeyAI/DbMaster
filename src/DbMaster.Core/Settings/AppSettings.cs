@@ -9,7 +9,8 @@ public sealed class AppSettings
 {
     public ThemeMode Theme { get; set; } = ThemeMode.System;
     public Density Density { get; set; } = Density.Comfortable;
-    public string AccentColor { get; set; } = "#3B82F6";
+    /// <summary>Accent colour as #RRGGBB; empty uses the theme's own accent.</summary>
+    public string AccentColor { get; set; } = "";
 
     public string EditorFontFamily { get; set; } = "Cascadia Mono, Cascadia Code, Consolas, JetBrains Mono, Menlo, monospace";
     public double EditorFontSize { get; set; } = 13;
@@ -37,7 +38,9 @@ public sealed class AppSettings
     // Optional AI assistant (off by default, bring your own key).
     public bool AiEnabled { get; set; }
     public string AiProvider { get; set; } = "Anthropic";
-    public string AiModel { get; set; } = "claude-sonnet-5-5";
+    public string AiModel { get; set; } = "claude-opus-5-5";
+    /// <summary>low, medium, high, xhigh or max. Medium keeps answers quick for interactive use.</summary>
+    public string AiEffort { get; set; } = "medium";
     public string? AiEndpoint { get; set; }
     public string? AiKeyProtected { get; set; }
     public bool AiSendSchema { get; set; } = true;
@@ -47,6 +50,11 @@ public sealed class AppSettings
     public double EditorSplit { get; set; } = 0.45;
 
     private static string PathOf => AppPaths.File("settings.json");
-    public static AppSettings Load() => JsonStore.Load(PathOf, () => new AppSettings());
+    public static AppSettings Load()
+    {
+        var s = JsonStore.Load(PathOf, () => new AppSettings());
+        if (s.AccentColor == "#3B82F6") s.AccentColor = ""; // the pre-1.0 placeholder meant "theme default"
+        return s;
+    }
     public void Save() => JsonStore.Save(PathOf, this);
 }

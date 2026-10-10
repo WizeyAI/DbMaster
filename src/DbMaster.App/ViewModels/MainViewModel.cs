@@ -307,20 +307,10 @@ public sealed partial class MainViewModel : ObservableObject
         var s = AppServices.Settings;
         var current = Application.Current!.ActualThemeVariant;
         s.Theme = current == ThemeVariant.Dark ? ThemeMode.Light : ThemeMode.Dark;
-        s.Save();
-        ApplyTheme();
+        AppServices.ApplySettings();
     }
 
-    public static void ApplyTheme()
-    {
-        if (Application.Current == null) return;
-        Application.Current.RequestedThemeVariant = AppServices.Settings.Theme switch
-        {
-            ThemeMode.Light => ThemeVariant.Light,
-            ThemeMode.Dark => ThemeVariant.Dark,
-            _ => ThemeVariant.Default,
-        };
-    }
+    public static void ApplyTheme() => Appearance.Apply();
 
     [RelayCommand] private void ToggleExplorer() => IsExplorerVisible = !IsExplorerVisible;
     [RelayCommand] private void OpenPalette() => Palette.Open("");

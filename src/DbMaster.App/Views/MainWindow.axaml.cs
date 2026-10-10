@@ -14,6 +14,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        DataContextChanged += (_, _) => ApplyKeymap();
+        Services.AppServices.SettingsChanged += ApplyKeymap;
+        Closed += (_, _) => Services.AppServices.SettingsChanged -= ApplyKeymap;
         Closing += async (_, e) =>
         {
             if (_closing || DataContext is not MainViewModel vm) return;
@@ -22,6 +25,11 @@ public partial class MainWindow : Window
             await vm.ShutdownAsync();
             Close();
         };
+    }
+
+    private void ApplyKeymap()
+    {
+        if (DataContext is MainViewModel vm) Services.Keymap.Apply(this, vm);
     }
 
     private void OnToolbarItemClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

@@ -79,7 +79,7 @@ public sealed class ErCanvas : Control
     public bool ShowTypes { get; set; } = true;
     public event Action<ErTable>? TableActivated;
 
-    public ErCanvas() { ClipToBounds = true; Focusable = true; }
+    public ErCanvas() { ClipToBounds = true; Focusable = true; Avalonia.Automation.AutomationProperties.SetName(this, "Entity relationship diagram"); }
 
     public double Zoom => _zoom;
 

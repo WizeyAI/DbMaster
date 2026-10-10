@@ -163,7 +163,7 @@ public sealed class PlanTreeControl : Control
         e.Handled = true;
     }
 
-    public PlanTreeControl() { Focusable = true; ClipToBounds = true; VerticalAlignment = VerticalAlignment.Top; }
+    public PlanTreeControl() { Focusable = true; ClipToBounds = true; VerticalAlignment = VerticalAlignment.Top; Avalonia.Automation.AutomationProperties.SetName(this, "Query plan tree; use Up and Down to move between nodes"); }
 
     private static FormattedText T(string s, IBrush b, double size = 12.5, bool bold = false) =>
         new(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(FontFamily.Default, FontStyle.Normal, bold ? FontWeight.SemiBold : FontWeight.Normal), size, b);
@@ -247,7 +247,7 @@ public sealed class PlanGraphControl : Control
     private Point? _drag;
     public event Action<PlanNode>? NodeSelected;
 
-    public PlanGraphControl() { ClipToBounds = true; Focusable = true; }
+    public PlanGraphControl() { ClipToBounds = true; Focusable = true; Avalonia.Automation.AutomationProperties.SetName(this, "Query plan graph"); }
 
     public void SetPlan(ExplainPlan? plan, PlanNode? selected)
     {

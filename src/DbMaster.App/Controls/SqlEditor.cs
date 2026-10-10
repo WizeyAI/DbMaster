@@ -73,7 +73,20 @@ public sealed class SqlEditor : UserControl
         _editor.AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Content = _editor;
         ActualThemeVariantChanged += (_, _) => ApplyTheme();
-        AttachedToVisualTree += (_, _) => ApplyTheme();
+        AttachedToVisualTree += (_, _) => { ApplyTheme(); ApplySettings(); AppServices.SettingsChanged += ApplySettings; };
+        DetachedFromVisualTree += (_, _) => AppServices.SettingsChanged -= ApplySettings;
+    }
+
+    /// <summary>Font, line numbers, wrapping and indentation from the app settings (applied live).</summary>
+    public void ApplySettings()
+    {
+        var s = AppServices.Settings;
+        _editor.ShowLineNumbers = s.EditorShowLineNumbers;
+        _editor.FontFamily = new FontFamily(s.EditorFontFamily);
+        _editor.FontSize = Math.Clamp(s.EditorFontSize, 8, 32);
+        _editor.WordWrap = s.EditorWordWrap;
+        _editor.Options.IndentationSize = Math.Clamp(s.TabSize, 1, 8);
+        _editor.Options.HighlightCurrentLine = s.EditorHighlightCurrentLine;
     }
 
     public event EventHandler? CaretMoved;

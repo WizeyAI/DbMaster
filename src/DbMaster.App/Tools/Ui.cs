@@ -18,6 +18,7 @@ public static class Ui
     {
         var b = new Button { Classes = { "tool" }, Content = IconText(icon, text) };
         if (tip != null) ToolTip.SetTip(b, tip);
+        Avalonia.Automation.AutomationProperties.SetName(b, tip ?? text ?? icon.ToString());
         b.Click += (_, _) => click();
         return b;
     }

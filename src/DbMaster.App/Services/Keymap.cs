@@ -1,0 +1,57 @@
+using System.Windows.Input;
+using Avalonia.Input;
+using DbMaster.App.ViewModels;
+
+namespace DbMaster.App.Services;
+
+public sealed record KeymapEntry(string Id, string Title, string DefaultGesture, Func<MainViewModel, ICommand> Command, object? Parameter = null)
+{
+    public string Gesture => AppServices.Settings.KeyBindings.TryGetValue(Id, out var g) && !string.IsNullOrWhiteSpace(g) ? g : DefaultGesture;
+}
+
+/// <summary>Window-level shortcuts. Users can rebind them in Settings; editor shortcuts are listed for reference.</summary>
+public static class Keymap
+{
+    public static IReadOnlyList<KeymapEntry> Entries { get; } = new KeymapEntry[]
+    {
+        new("palette", "Go to anything", "Ctrl+K", m => m.OpenPaletteCommand),
+        new("palette2", "Go to anything (alternate)", "Ctrl+P", m => m.OpenPaletteCommand),
+        new("commands", "Command list", "Ctrl+Shift+P", m => m.OpenCommandsCommand),
+        new("newQuery", "New query tab", "Ctrl+T", m => m.NewQueryTabCommand),
+        new("close", "Close tab", "Ctrl+W", m => m.CloseDocumentCommand),
+        new("close2", "Close tab (alternate)", "Ctrl+F4", m => m.CloseDocumentCommand),
+        new("reopen", "Reopen closed tab", "Ctrl+Shift+T", m => m.ReopenClosedCommand),
+        new("nextTab", "Next tab", "Ctrl+Tab", m => m.NextDocumentCommand, "1"),
+        new("prevTab", "Previous tab", "Ctrl+Shift+Tab", m => m.NextDocumentCommand, "-1"),
+        new("open", "Open SQL file", "Ctrl+O", m => m.OpenFileCommand),
+        new("history", "Query history", "Ctrl+H", m => m.OpenHistoryCommand),
+        new("explorer", "Toggle explorer", "Ctrl+B", m => m.ToggleExplorerCommand),
+        new("newConnection", "New connection", "Ctrl+Shift+N", m => m.NewConnectionCommand),
+        new("settings", "Settings", "Ctrl+OemComma", m => m.OpenSettingsCommand),
+    };
+
+    public static IReadOnlyList<(string Title, string Keys)> EditorShortcuts { get; } = new[]
+    {
+        ("Run statement at cursor / selection", "Ctrl+Enter"), ("Run whole script", "Ctrl+Shift+Enter, F5"), ("Cancel running query", "Shift+Esc"),
+        ("Explain", "Ctrl+E"), ("Autocomplete", "Ctrl+Space"), ("Format SQL", "Ctrl+Shift+F"), ("Toggle comment", "Ctrl+/"),
+        ("Duplicate line", "Ctrl+D"), ("Move line", "Alt+Up, Alt+Down"), ("Find / replace", "Ctrl+F / Ctrl+H"), ("Save", "Ctrl+S"),
+    };
+
+    public static bool TryParse(string text, out KeyGesture? gesture)
+    {
+        try { gesture = KeyGesture.Parse(text); return true; }
+        catch { gesture = null; return false; }
+    }
+
+    /// <summary>Rebuilds the window's key bindings from the keymap (defaults plus user overrides).</summary>
+    public static void Apply(Avalonia.Controls.Window w, MainViewModel vm)
+    {
+        w.KeyBindings.Clear();
+        foreach (var e in Entries)
+            if (TryParse(e.Gesture, out var g) && g != null)
+                w.KeyBindings.Add(new KeyBinding { Gesture = g, Command = e.Command(vm), CommandParameter = e.Parameter });
+    }
+
+    /// <summary>Entries whose gestures collide with another entry.</summary>
+    public static List<string> Conflicts() => Entries.GroupBy(e => e.Gesture.ToLowerInvariant()).Where(g => g.Count() > 1).Select(g => $"{g.Key}: {string.Join(", ", g.Select(x => x.Title))}").ToList();
+}

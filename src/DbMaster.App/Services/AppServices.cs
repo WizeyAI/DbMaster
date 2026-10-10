@@ -17,6 +17,16 @@ public static class AppServices
     public static ServerRegistry Servers { get; } = new();
     public static SchemaCacheRegistry Caches { get; } = new();
 
+    /// <summary>Raised after settings change so open editors, grids and the theme update without a restart.</summary>
+    public static event Action? SettingsChanged;
+
+    public static void ApplySettings(bool save = true)
+    {
+        if (save) Settings.Save();
+        Appearance.Apply();
+        SettingsChanged?.Invoke();
+    }
+
     public static void Init()
     {
         Settings = AppSettings.Load();

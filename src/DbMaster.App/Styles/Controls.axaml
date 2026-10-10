@@ -2,6 +2,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:mi="using:Material.Icons.Avalonia">
 
+  <!-- Accessibility: icon-only buttons are announced by their tooltip -->
+  <Style Selector="Button, ToggleButton">
+    <Setter Property="AutomationProperties.Name" Value="{Binding $self.(ToolTip.Tip)}" />
+  </Style>
   <Style Selector="Window">
     <Setter Property="Background" Value="{DynamicResource Bg0}" />
     <Setter Property="FontSize" Value="13" />

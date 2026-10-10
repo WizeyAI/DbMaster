@@ -18,6 +18,8 @@ Built with C# / .NET 10, Avalonia 12 and Npgsql. The full plan (features, archit
   - Visual query builder with automatic joins along foreign keys.
   - LISTEN / NOTIFY console, mock data generator, large object browser.
   - Partition management and foreign data (servers, user mappings, IMPORT FOREIGN SCHEMA).
+- **Make it yours:** light, dark or follow Windows; accent colours; compact density; editor and grid fonts; NULL display; safety prompts; remappable shortcuts. Every setting applies immediately.
+- **Optional AI assistant:** off by default and bring-your-own Claude API key. Ask for a query in plain words, or explain, fix or speed up the query in the current tab. Only your question, the SQL and table and column names are sent, never row data.
 
 ## Run it
 
@@ -35,7 +37,7 @@ dotnet run --project src/DbMaster.App
 ./scripts/publish-portable.ps1
 ```
 
-From Linux or macOS the same portable Windows build can be produced with `./scripts/publish-portable.sh`.
+From Linux or macOS the same portable Windows build can be produced with `./scripts/publish-portable.sh`. Only a build on Windows stamps the exe's file-properties version and icon resources; the app itself reports its version either way.
 
 ## Test
 
@@ -67,3 +69,14 @@ DBMASTER_SCREENSHOTS=./screenshots dotnet test
 | Close tab / reopen closed tab | Ctrl+W / Ctrl+Shift+T |
 | Toggle explorer | Ctrl+B |
 | Query history | Ctrl+H |
+| Settings | Ctrl+, |
+
+Window shortcuts can be changed in Settings › Keyboard.
+
+## AI assistant
+
+1. Open Settings › AI assistant, turn it on and paste an API key from console.anthropic.com. The key is stored encrypted for your Windows account.
+2. Open the assistant from the toolbar (sparkle icon) or the command palette ("AI: …").
+3. Insert, replace or run the suggested SQL in the query tab. Nothing runs until you choose to.
+
+The default model is Claude Opus 5.5 at medium effort; both can be changed in Settings. Requests use server-side refusal fallback, and the schema description is sent as a cached prefix so follow-up questions cost less.
