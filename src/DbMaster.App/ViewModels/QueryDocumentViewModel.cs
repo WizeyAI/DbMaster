@@ -361,6 +361,14 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
     }
 
     [RelayCommand]
+    private async Task ExportFullAsync(ResultTabViewModel? tab)
+    {
+        tab ??= SelectedResult;
+        if (tab == null || Profile == null || Server == null || Database == null) return;
+        await Forms.TransferActions.ExportAsync(Main, new DbTarget(Profile, Server, Database), new(), tab.Statement, Title);
+    }
+
+    [RelayCommand]
     private async Task CommitAsync()
     {
         if (_session == null) return;

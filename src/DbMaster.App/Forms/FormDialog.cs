@@ -17,7 +17,7 @@ public static class FormDialog
     {
         if (Dialogs.TestConfirmHandler != null) return await RunHeadlessAsync(form);
         var values = new FormValues();
-        var preview = new SqlEditor { IsReadOnly = false, MinHeight = 120 };
+        var preview = new SqlEditor { IsReadOnly = !form.PreviewEditable, MinHeight = 120 };
         var error = new SelectableTextBlock { Classes = { "mono" }, Foreground = Icons.Brush("#F26B6B"), TextWrapping = TextWrapping.Wrap, IsVisible = false, FontSize = 12.5 };
         var rows = new StackPanel { Spacing = 2, Margin = new Thickness(0, 0, 14, 0) };
         var visibility = new List<(FormField f, Control c)>();
@@ -58,6 +58,26 @@ public static class FormDialog
                     if (t.Mono) box.Classes.Add("mono");
                     box.TextChanged += (_, _) => { values[t.Key] = box.Text; Changed(); };
                     row = Labeled(t.Label + (t.Required ? " *" : ""), box, t.Help);
+                    break;
+                }
+                case FileField ff:
+                {
+                    values[ff.Key] = ff.Initial;
+                    var box = new TextBox { Text = ff.Initial };
+                    box.TextChanged += (_, _) => { values[ff.Key] = box.Text; Changed(); };
+                    var browse = new Button { Content = "Browse…", Margin = new Thickness(6, 0, 0, 0) };
+                    browse.Click += async (_, _) =>
+                    {
+                        string? p = ff.Folder ? await Dialogs.PickFolderAsync(ff.Label)
+                            : ff.Save ? await Dialogs.SaveFileAsync(ff.Label, ff.SuggestedName ?? Path.GetFileName(box.Text ?? "") ?? "", (ff.FilterName, ff.Patterns))
+                            : await Dialogs.OpenFileAsync(ff.Label, (ff.FilterName, ff.Patterns));
+                        if (p != null) box.Text = p;
+                    };
+                    var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+                    g.Children.Add(box);
+                    Grid.SetColumn(browse, 1);
+                    g.Children.Add(browse);
+                    row = Labeled(ff.Label, g, ff.Help);
                     break;
                 }
                 case CheckField c:
@@ -144,7 +164,7 @@ public static class FormDialog
         Grid.SetRow(formScroll, 1);
         layout.Children.Add(formScroll);
         var previewBox = new DockPanel();
-        var previewLabel = new TextBlock { Text = "SQL (you can edit it before executing)", Classes = { "section" } };
+        var previewLabel = new TextBlock { Text = form.PreviewLabel, Classes = { "section" } };
         DockPanel.SetDock(previewLabel, Dock.Top);
         previewBox.Children.Add(previewLabel);
         previewBox.Children.Add(new Border { BorderThickness = new Thickness(1), BorderBrush = (IBrush?)Application.Current!.FindResource("BorderBrush"), CornerRadius = new CornerRadius(6), ClipToBounds = true, Child = preview });
@@ -171,6 +191,17 @@ public static class FormDialog
             if (problem != null) { error.Text = problem; error.IsVisible = true; return; }
             ok.IsEnabled = false;
             status.Text = "Executing…";
+            if (form.Execute != null)
+            {
+                var problem2 = await form.Execute(values, preview.Text);
+                ok.IsEnabled = true;
+                status.Text = "";
+                if (problem2 != null) { error.Text = problem2; error.IsVisible = true; return; }
+                success = true;
+                w.Close();
+                if (form.AfterSuccess != null) await form.AfterSuccess(values);
+                return;
+            }
             var r = await DdlExecutor.ExecuteAsync(form.Target.Server, form.Database ?? form.Target.Database, preview.Text);
             ok.IsEnabled = true;
             if (!r.Success)
@@ -199,6 +230,7 @@ public static class FormDialog
             switch (f)
             {
                 case TextField t: values[t.Key] = t.Initial; break;
+                case FileField ff: values[ff.Key] = ff.Initial; break;
                 case CheckField c: values[c.Key] = c.Initial; break;
                 case ChoiceField ch: values[ch.Key] = ch.Initial ?? ch.Items.FirstOrDefault(); break;
                 case MultiCheckField m: values[m.Key] = new List<string>(m.Initial ?? Array.Empty<string>()); break;
@@ -207,6 +239,13 @@ public static class FormDialog
         if (form.Validate?.Invoke(values) is { } problem) throw new InvalidOperationException(problem);
         var sql = form.BuildSql(values);
         LastHeadlessSql = sql;
+        if (form.Execute != null)
+        {
+            var problem2 = await form.Execute(values, sql);
+            if (problem2 != null) throw new InvalidOperationException(problem2);
+            if (form.AfterSuccess != null) await form.AfterSuccess(values);
+            return true;
+        }
         var r = await DdlExecutor.ExecuteAsync(form.Target.Server, form.Database ?? form.Target.Database, sql);
         if (!r.Success) throw new InvalidOperationException(r.Error + "\n" + sql);
         if (form.AfterSuccess != null) await form.AfterSuccess(values);

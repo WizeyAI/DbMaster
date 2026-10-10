@@ -39,6 +39,8 @@ public static class Features
         // Phase 2: editing and DDL
         Forms.DdlActions.Register();
         ViewLocator.Register<Forms.TableDesignerViewModel>(() => new Forms.TableDesignerView());
+        // Phase 3: import, export, backup, restore
+        Forms.TransferActions.Register();
         foreach (var m in App.Modules) m();
     }
 }

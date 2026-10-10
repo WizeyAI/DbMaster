@@ -18,6 +18,15 @@ public sealed record TextField(string Key, string Label, string Initial = "") : 
     public bool Required { get; init; }
 }
 
+public sealed record FileField(string Key, string Label, string Initial = "") : FormField(Key, Label)
+{
+    public bool Save { get; init; }
+    public bool Folder { get; init; }
+    public string FilterName { get; init; } = "All files";
+    public string[] Patterns { get; init; } = { "*" };
+    public string? SuggestedName { get; init; }
+}
+
 public sealed record CheckField(string Key, string Label, bool Initial = false) : FormField(Key, Label);
 
 public sealed record ChoiceField(string Key, string Label, IReadOnlyList<string> Items, string? Initial = null) : FormField(Key, Label)
@@ -52,6 +61,10 @@ public sealed class DdlForm
     public string? Subtitle { get; init; }
     public List<FormField> Fields { get; init; } = new();
     public required Func<FormValues, string> BuildSql { get; init; }
+    /// <summary>When set, OK runs this instead of executing the SQL (the preview then shows e.g. a command line). Returns an error or null.</summary>
+    public Func<FormValues, string, Task<string?>>? Execute { get; init; }
+    public string PreviewLabel { get; init; } = "SQL (you can edit it before executing)";
+    public bool PreviewEditable { get; init; } = true;
     public Func<FormValues, string?>? Validate { get; init; }
     public string ExecuteText { get; init; } = "Execute";
     public bool Danger { get; init; }

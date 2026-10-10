@@ -115,6 +115,7 @@ public sealed partial class TableDesignerViewModel : DocumentViewModel
         Title = existing == null ? "New table" : "Design " + existing.Name;
         Subtitle = $"{target.Profile.Name} · {target.Database}";
         Columns.Edited += (_, _) => Rebuild();
+        Schemas.Add(schema);
     }
 
     public static async Task OpenAsync(MainViewModel main, DbTarget t, string schema, DbObject? existing)
@@ -126,8 +127,7 @@ public sealed partial class TableDesignerViewModel : DocumentViewModel
     public async Task LoadAsync()
     {
         var cat = new CatalogService(Target.Server, Target.Database);
-        foreach (var s in await cat.ListSchemasAsync(false)) Schemas.Add(s.Name);
-        if (!Schemas.Contains(Schema)) Schemas.Add(Schema);
+        foreach (var s in await cat.ListSchemasAsync(false)) if (!Schemas.Contains(s.Name)) Schemas.Add(s.Name);
         OnPropertyChanged(nameof(Schema));
         try
         {

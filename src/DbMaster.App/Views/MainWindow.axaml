@@ -45,6 +45,18 @@
             <Button Classes="tool" Command="{Binding OpenHistoryCommand}" ToolTip.Tip="Query history (Ctrl+H)"><mi:MaterialIcon Kind="History" /></Button>
             <ItemsControl x:Name="ExtraToolbar" ItemsSource="{x:Static v:MainWindow.ToolbarExtensions}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ToolbarItem">
+                  <Button Classes="tool" ToolTip.Tip="{Binding Tip}" Click="OnToolbarItemClick" Tag="{Binding}">
+                    <Panel>
+                      <mi:MaterialIcon Kind="{Binding Icon}" />
+                      <Border Background="{DynamicResource Accent}" CornerRadius="6" MinWidth="12" Height="12" Padding="3,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-5,-7,0" IsVisible="{Binding HasBadge}">
+                        <TextBlock Text="{Binding Badge}" FontSize="9" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                    </Panel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
           <Button Grid.Column="1" HorizontalAlignment="Center" MinWidth="360" MaxWidth="520" HorizontalContentAlignment="Stretch"

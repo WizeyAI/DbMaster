@@ -58,6 +58,31 @@ public sealed class ServerSession : IAsyncDisposable
         }
     }
 
+    /// <summary>Host/port actually used (127.0.0.1:tunnel when SSH is on). External tools (pg_dump) connect here.</summary>
+    public string EffectiveHost => _tunnel != null ? "127.0.0.1" : Profile.Host;
+    public int EffectivePort => _tunnel?.LocalPort ?? Profile.Port;
+    internal string? Password => _password;
+
+    /// <summary>Environment for libpq-based tools (pg_dump, pg_restore, psql) so no password appears on a command line.</summary>
+    public Dictionary<string, string> LibpqEnvironment()
+    {
+        var env = new Dictionary<string, string>
+        {
+            ["PGHOST"] = EffectiveHost, ["PGPORT"] = EffectivePort.ToString(), ["PGUSER"] = Profile.Username,
+            ["PGAPPNAME"] = "DbMaster", ["PGCONNECT_TIMEOUT"] = Math.Max(1, Profile.ConnectTimeoutSeconds).ToString(),
+            ["PGSSLMODE"] = Profile.SslMode switch
+            {
+                SslModeOption.Disable => "disable", SslModeOption.Allow => "allow", SslModeOption.Require => "require",
+                SslModeOption.VerifyCA => "verify-ca", SslModeOption.VerifyFull => "verify-full", _ => "prefer",
+            },
+        };
+        if (!string.IsNullOrEmpty(_password)) env["PGPASSWORD"] = _password;
+        if (!string.IsNullOrWhiteSpace(Profile.RootCertificate)) env["PGSSLROOTCERT"] = Profile.RootCertificate;
+        if (!string.IsNullOrWhiteSpace(Profile.ClientCertificate)) env["PGSSLCERT"] = Profile.ClientCertificate;
+        if (!string.IsNullOrWhiteSpace(Profile.ClientKey)) env["PGSSLKEY"] = Profile.ClientKey;
+        return env;
+    }
+
     public string BuildConnectionString(string? database, bool pooling = true)
     {
         var p = Profile;

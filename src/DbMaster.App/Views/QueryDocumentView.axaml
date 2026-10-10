@@ -114,6 +114,8 @@
                 <mi:MaterialIcon Kind="Export" Classes="sm" />
                 <Button.Flyout>
                   <MenuFlyout>
+                    <MenuItem Header="Full result to file (re-runs the query, no row limit)…" Command="{Binding ExportFullCommand}" CommandParameter="{Binding SelectedResult}" />
+                    <Separator />
                     <MenuItem Header="CSV…" Command="{Binding SelectedResult.ExportCommand}" CommandParameter="csv" />
                     <MenuItem Header="Excel (.xlsx)…" Command="{Binding SelectedResult.ExportCommand}" CommandParameter="xlsx" />
                     <MenuItem Header="JSON…" Command="{Binding SelectedResult.ExportCommand}" CommandParameter="json" />

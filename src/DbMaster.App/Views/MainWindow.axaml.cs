@@ -8,7 +8,7 @@ namespace DbMaster.App.Views;
 public partial class MainWindow : Window
 {
     /// <summary>Toolbar buttons contributed by later phases (admin, tools...).</summary>
-    public static ObservableCollection<Control> ToolbarExtensions { get; } = new();
+    public static ObservableCollection<ViewModels.ToolbarItem> ToolbarExtensions { get; } = new();
     private bool _closing;
 
     public MainWindow()
@@ -22,6 +22,11 @@ public partial class MainWindow : Window
             await vm.ShutdownAsync();
             Close();
         };
+    }
+
+    private void OnToolbarItemClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: ViewModels.ToolbarItem item } && DataContext is MainViewModel vm) item.Click?.Invoke(vm);
     }
 
     private void OnTabPressed(object? sender, PointerPressedEventArgs e)
