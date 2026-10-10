@@ -18,6 +18,9 @@
           <Button Classes="primary" Command="{Binding ApplyCommand}" IsVisible="{Binding IsEditable}" ToolTip.Tip="Run the definition (CREATE OR REPLACE) — Ctrl+S" Margin="0,0,6,0">
             <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="ContentSave" Foreground="White" /><TextBlock Text="Apply" Foreground="White" /></StackPanel>
           </Button>
+          <Button Classes="tool" Command="{Binding EditPropertiesCommand}" IsVisible="{Binding CanEditProperties}" ToolTip.Tip="Edit name, owner, tablespace, comment… with the SQL shown before it runs">
+            <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="Pencil" /><TextBlock Text="Edit" /></StackPanel>
+          </Button>
           <Button Classes="tool" Command="{Binding LoadCommand}" ToolTip.Tip="Refresh"><mi:MaterialIcon Kind="Refresh" /></Button>
           <Button Classes="tool" Command="{Binding OpenInEditorCommand}">
             <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="CodeTags" /><TextBlock Text="Open in editor" /></StackPanel>
@@ -29,16 +32,19 @@
     <Border DockPanel.Dock="Top" Background="#22F26B6B" Padding="12,8" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
       <SelectableTextBlock Text="{Binding Error}" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" />
     </Border>
-    <Grid RowDefinitions="*,Auto,Auto,200">
-      <c:SqlEditor x:Name="DdlEditor" IsReadOnly="True" />
-      <GridSplitter Grid.Row="1" Height="1" ResizeDirection="Rows" />
-      <Border Grid.Row="2" Classes="toolbar" BorderThickness="0,0,0,1">
-        <ListBox Classes="flat outtabs" ItemsSource="{Binding Tables}" SelectedItem="{Binding SelectedTable}">
-          <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-          <ListBox.ItemTemplate><DataTemplate x:DataType="vm:InfoTable"><TextBlock Text="{Binding Header}" Margin="10,5" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
-        </ListBox>
-      </Border>
-      <d:DataGridView Grid.Row="3" Source="{Binding SelectedTable.Source}" ShowTypesInHeader="False" />
+    <!-- definition on top, details below; drag the divider to give either more room -->
+    <Grid x:Name="Split" RowDefinitions="*,Auto,*">
+      <c:SqlEditor x:Name="DdlEditor" IsReadOnly="True" MinHeight="60" />
+      <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+      <DockPanel Grid.Row="2" MinHeight="80">
+        <Border DockPanel.Dock="Top" Classes="toolbar" BorderThickness="0,0,0,1">
+          <ListBox Classes="flat outtabs" ItemsSource="{Binding Tables}" SelectedItem="{Binding SelectedTable}">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+            <ListBox.ItemTemplate><DataTemplate x:DataType="vm:InfoTable"><TextBlock Text="{Binding Header}" Margin="10,5" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+        <d:DataGridView Source="{Binding SelectedTable.Source}" ShowTypesInHeader="False" />
+      </DockPanel>
     </Grid>
   </DockPanel>
 </UserControl>

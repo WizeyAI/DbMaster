@@ -68,7 +68,7 @@ public static partial class StatementClassifier
     public static bool CannotRunInTransaction(string statement)
     {
         var b = SqlSplitter.StripLeadingComments(statement);
-        return Regex.IsMatch(b, @"^\s*(VACUUM|CREATE\s+DATABASE|DROP\s+DATABASE|CREATE\s+TABLESPACE|DROP\s+TABLESPACE|ALTER\s+SYSTEM|REINDEX\s+(SYSTEM|DATABASE)|CREATE\s+(UNIQUE\s+)?INDEX\s+CONCURRENTLY|DROP\s+INDEX\s+CONCURRENTLY|REINDEX\s+.*CONCURRENTLY|CREATE\s+SUBSCRIPTION|DROP\s+SUBSCRIPTION|ALTER\s+TYPE\s+.*ADD\s+VALUE)\b",
+        return Regex.IsMatch(b, @"^\s*(VACUUM|CREATE\s+DATABASE|DROP\s+DATABASE|CREATE\s+TABLESPACE|DROP\s+TABLESPACE|ALTER\s+SYSTEM|REINDEX\s+(SYSTEM|DATABASE)|CREATE\s+(UNIQUE\s+)?INDEX\s+CONCURRENTLY|DROP\s+INDEX\s+CONCURRENTLY|REINDEX\s+.*CONCURRENTLY|CREATE\s+SUBSCRIPTION|DROP\s+SUBSCRIPTION|ALTER\s+TYPE\s+.*ADD\s+VALUE|ALTER\s+DATABASE\s+.*\bSET\s+TABLESPACE)\b",
             RegexOptions.IgnoreCase | RegexOptions.Singleline);
     }
 

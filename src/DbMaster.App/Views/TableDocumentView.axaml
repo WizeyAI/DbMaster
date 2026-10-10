@@ -9,14 +9,23 @@
   <DockPanel Background="{DynamicResource Bg1}">
     <!-- Header -->
     <Border DockPanel.Dock="Top" Classes="toolbar" Padding="12,6">
-      <Grid ColumnDefinitions="Auto,*,Auto">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <mi:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource Accent}" />
           <TextBlock Text="{Binding Object.QualifiedName}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
           <Border Classes="chip"><TextBlock Text="{Binding KindLabel}" FontSize="11" Classes="dim" /></Border>
           <TextBlock Text="{Binding Object.Comment}" Classes="faint" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="400" />
         </StackPanel>
-        <TabStrip Grid.Column="2" SelectedIndex="{Binding SelectedTab}" Classes="segmented">
+        <Button Grid.Column="2" Classes="tool" Margin="0,0,8,0" ToolTip.Tip="Edit this object in a form; the SQL is shown before it runs">
+          <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="Pencil" /><TextBlock Text="Edit" /><mi:MaterialIcon Kind="ChevronDown" Classes="sm" /></StackPanel>
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight">
+              <MenuItem Header="Structure (columns, keys)…" Command="{Binding EditStructureCommand}" IsVisible="{Binding Object.IsTableLike}" />
+              <MenuItem Header="Properties (name, schema, owner, tablespace, comment)…" Command="{Binding EditPropertiesCommand}" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+        <TabStrip Grid.Column="3" SelectedIndex="{Binding SelectedTab}" Classes="segmented">
           <TabStripItem Content="Data" IsVisible="{Binding HasData}" />
           <TabStripItem Content="Structure" />
           <TabStripItem Content="DDL" />

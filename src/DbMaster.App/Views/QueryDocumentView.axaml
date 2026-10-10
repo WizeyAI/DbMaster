@@ -81,7 +81,7 @@
 
     <Grid x:Name="Split" RowDefinitions="*,Auto,*">
       <c:SqlEditor x:Name="Editor" />
-      <GridSplitter Grid.Row="1" Height="1" ResizeDirection="Rows" />
+      <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
       <DockPanel Grid.Row="2">
         <Border DockPanel.Dock="Top" Background="{DynamicResource Bg0}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
           <Grid ColumnDefinitions="Auto,Auto,*,Auto">

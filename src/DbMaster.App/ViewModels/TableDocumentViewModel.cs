@@ -417,6 +417,25 @@ public partial class TableDocumentViewModel : DocumentViewModel
         if (value >= 1 && !StructureLoaded) _ = LoadStructureAsync();
     }
 
+    /// <summary>Opens the table designer for this table. Set by the forms module.</summary>
+    public static Func<MainViewModel, DbTarget, DbObject, Task>? DesignHandler { get; set; }
+
+    [RelayCommand]
+    private Task EditStructureAsync() => DesignHandler?.Invoke(Main, Target, Object) ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private async Task EditPropertiesAsync()
+    {
+        if (ObjectDocumentViewModel.EditHandler is not { } edit) return;
+        var updated = await edit(Main, Target, Object);
+        if (updated == null) return;
+        if (updated.Name == Object.Name && updated.Schema == Object.Schema) { await LoadStructureAsync(); return; }
+        var main = Main;
+        await main.CloseDocumentAsync(this);
+        if (await new CatalogService(Target.Server, Target.Database).ResolveRelationAsync(updated.Schema, updated.Name) is { } moved)
+            await main.OpenTableAsync(Target, moved);
+    }
+
     [RelayCommand]
     public async Task LoadStructureAsync()
     {
@@ -432,7 +451,7 @@ public partial class TableDocumentViewModel : DocumentViewModel
             var refs = o.IsTableLike ? cat.ListReferencingForeignKeysAsync(o.Oid) : Task.FromResult(new List<ConstraintInfo>());
             var trg = cat.ListTriggersAsync(o.Oid);
             var pol = o.IsTableLike ? cat.ListPoliciesAsync(o.Oid) : Task.FromResult(new List<PolicyInfo>());
-            var parts = o.Kind == ObjectKind.PartitionedTable ? cat.ListPartitionsAsync(o.Oid) : Task.FromResult(new List<DbObject>());
+            var parts = o.Kind == ObjectKind.PartitionedTable ? cat.ListPartitionTreeAsync(o.Oid) : Task.FromResult(new List<PartitionInfo>());
             var deps = cat.ListDependenciesAsync(1259, o.Oid);
             var privs = cat.ListTablePrivilegesAsync(o.Oid);
             var stats = cat.GetTableStatsAsync(o.Oid);
@@ -461,9 +480,16 @@ public partial class TableDocumentViewModel : DocumentViewModel
             if (o.IsTableLike)
                 StructureTables.Add(new InfoTable("Policies", new[] { "Name", "Command", "Type", "Roles", "Using", "With check" },
                     pol.Result.Select(p => new string?[] { p.Name, p.Command, p.Permissive ? "permissive" : "restrictive", p.Roles, p.Using, p.WithCheck })));
-            if (parts.Result.Count > 0)
-                StructureTables.Add(new InfoTable("Partitions", new[] { "Name", "Schema", "Bound", "Estimated rows" },
-                    parts.Result.Select(p => new string?[] { p.Name, p.Schema, p.Detail, p.EstimatedRows?.ToString("N0") })));
+            if (o.Kind == ObjectKind.PartitionedTable)
+            {
+                // the whole hierarchy: partitions of partitions are indented under their parent
+                StructureTables.Insert(0, new InfoTable("Partitions", new[] { "Partition", "Level", "Parent", "Bound", "Sub-partitioned by", "Estimated rows", "Size" },
+                    parts.Result.Select(p => new string?[]
+                    {
+                        new string(' ', (p.Level - 1) * 4) + (p.Level > 1 ? "└ " : "") + (p.Schema == o.Schema ? p.Name : p.Schema + "." + p.Name),
+                        p.Level.ToString(), p.Parent, p.Bound, p.PartitionKey, p.EstimatedRows?.ToString("N0"), FormatBytes(p.SizeBytes),
+                    })));
+            }
             SelectedStructure = StructureTables[0];
 
             MoreTables.Clear();

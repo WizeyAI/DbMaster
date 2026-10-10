@@ -129,6 +129,12 @@ public sealed class ServerSession : IAsyncDisposable
         return _sources.GetOrAdd(db, d => NpgsqlDataSource.Create(BuildConnectionString(d)));
     }
 
+    /// <summary>Closes this app's idle pooled connections to a database (they would block RENAME / SET TABLESPACE).</summary>
+    public void ClearPool(string database)
+    {
+        if (_sources.TryGetValue(database, out var ds)) ds.Clear();
+    }
+
     public async Task<NpgsqlConnection> OpenConnectionAsync(string? database, CancellationToken ct = default)
     {
         var conn = GetDataSource(database).CreateConnection();

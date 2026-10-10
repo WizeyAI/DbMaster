@@ -38,6 +38,8 @@ public sealed class AppSettings
     public string? PgToolsPath { get; set; }
 
     public Dictionary<string, string> KeyBindings { get; set; } = new();
+    /// <summary>Tabs that do not fit wrap onto more rows instead of scrolling.</summary>
+    public bool WrapTabs { get; set; }
     public double ExplorerWidth { get; set; } = 290;
     public double EditorSplit { get; set; } = 0.45;
 

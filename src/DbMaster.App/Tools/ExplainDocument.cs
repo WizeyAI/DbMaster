@@ -431,7 +431,7 @@ public sealed class ExplainView : UserControl
             Background = Ui.Res("Bg1"), BorderBrush = Ui.Res("BorderBrush"), BorderThickness = new Thickness(1, 0, 0, 0),
             Child = new ScrollViewer { Content = _details },
         };
-        var body = Ui.Split(_main, detailsHost, true, "*,4,320");
+        var body = Ui.Split(_main, detailsHost, true, "*,Auto,320");
 
         var top = new StackPanel { Children = { toolbar, _error, head, _insightsCard } };
         var root = new DockPanel();

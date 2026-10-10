@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         InitSplit();
+        InitTabStrips();
         DataContextChanged += (_, _) => ApplyKeymap();
         Services.AppServices.SettingsChanged += ApplyKeymap;
         Closed += (_, _) => Services.AppServices.SettingsChanged -= ApplyKeymap;

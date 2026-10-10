@@ -62,7 +62,7 @@ public static class Ui
         new() { Classes = { "card" }, Padding = new Thickness(12, 10), Margin = margin ?? new Thickness(0), Child = child };
 
     /// <summary>Two panes with a draggable splitter. Horizontal = side by side.</summary>
-    public static Grid Split(Control first, Control second, bool horizontal, string sizes = "*,4,*")
+    public static Grid Split(Control first, Control second, bool horizontal, string sizes = "*,Auto,*")
     {
         var g = new Grid();
         if (horizontal) g.ColumnDefinitions = new ColumnDefinitions(sizes); else g.RowDefinitions = new RowDefinitions(sizes);

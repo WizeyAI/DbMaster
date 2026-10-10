@@ -134,6 +134,7 @@ public static class ExplorerLoaders
     public static ExplorerNode RelationNode(ExplorerNode parent, DbObject o)
     {
         string? detail = o.EstimatedRows is double r && o.Kind is ObjectKind.Table or ObjectKind.PartitionedTable or ObjectKind.MaterializedView ? FormatCount(r) : null;
+        if (o.Kind == ObjectKind.PartitionedTable) detail = "partitioned" + (detail != null ? " · " + detail : "");
         return Obj(parent, o, detail: detail, expandable: true, loader: LoadRelationAsync);
     }
 
@@ -159,6 +160,7 @@ public static class ExplorerLoaders
         var polTask = o.IsTableLike ? cat.ListPoliciesAsync(o.Oid) : Task.FromResult(new List<PolicyInfo>());
         await Task.WhenAll(colsTask, idxTask, conTask, trgTask, partTask, polTask);
         var list = new List<ExplorerNode>();
+        bool partitioned = partTask.Result.Count > 0;
 
         ExplorerNode F(string label, string kind, MaterialIconKind icon, Func<ExplorerNode, List<ExplorerNode>> Make)
         {
@@ -168,6 +170,11 @@ public static class ExplorerLoaders
             return f;
         }
 
+        // partitions first on a partitioned table: they are what you usually come for. Sub-partitioned
+        // partitions expand to their own Partitions folder, so the whole hierarchy is browsable.
+        if (partitioned)
+            list.Add(F("Partitions", "partitions", MaterialIconKind.Layers, f => partTask.Result.Select(p =>
+                RelationNode(f, p).WithDetail(p.Detail + (p.Kind == ObjectKind.PartitionedTable ? " · sub-partitioned" : ""))).ToList()));
         list.Add(F("Columns", "columns", MaterialIconKind.TableColumn, f => colsTask.Result.Select(c =>
         {
             var n = new ExplorerNode(f.Owner, f, NodeType.Object, f.Profile, c.Name, c.IsPrimaryKey ? MaterialIconKind.Key : c.IsForeignKey ? MaterialIconKind.KeyLink : MaterialIconKind.TableColumn,
@@ -192,8 +199,6 @@ public static class ExplorerLoaders
         if (polTask.Result.Count > 0)
             list.Add(F("Policies", "policies", MaterialIconKind.ShieldLock, f => polTask.Result.Select(p => Obj(f, new DbObject(ObjectKind.Policy, o.Schema, p.Name, 0) { ParentName = o.Name, ParentOid = o.Oid },
                 detail: p.Command.ToLowerInvariant() + (p.Permissive ? "" : " · restrictive"))).ToList()));
-        if (partTask.Result.Count > 0)
-            list.Add(F("Partitions", "partitions", MaterialIconKind.Layers, f => partTask.Result.Select(p => RelationNode(f, p) is var n ? n.WithDetail(p.Detail) : n).ToList()));
         return list;
     }
 

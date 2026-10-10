@@ -22,6 +22,7 @@ public static class FormDialog
         var rows = new StackPanel { Spacing = 2, Margin = new Thickness(0, 0, 14, 0) };
         var visibility = new List<(FormField f, Control c)>();
         bool userEditedSql = false;
+        bool touched = false; // validation messages wait until the user changes something or presses OK
         string lastGenerated = "";
 
         void Refresh()
@@ -32,14 +33,14 @@ public static class FormDialog
             catch (Exception ex) { sql = "-- " + ex.Message; }
             if (!userEditedSql || preview.Text == lastGenerated) { preview.Text = sql; userEditedSql = false; }
             lastGenerated = sql;
-            var problem = form.Validate?.Invoke(values);
+            var problem = touched ? form.Validate?.Invoke(values) : null;
             error.Text = problem ?? "";
             error.IsVisible = problem != null;
         }
 
         var debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
         debounce.Tick += (_, _) => { debounce.Stop(); Refresh(); };
-        void Changed() { debounce.Stop(); debounce.Start(); }
+        void Changed() { touched = true; debounce.Stop(); debounce.Start(); }
         preview.TextChanged += (_, _) => { if (preview.Text != lastGenerated) userEditedSql = true; };
 
         foreach (var f in form.Fields)
@@ -188,6 +189,7 @@ public static class FormDialog
         openEditor.Click += (_, _) => { form.Target.Profile.ToString(); MainHolder.Main?.OpenQuery(form.Target.Profile, form.Database ?? form.Target.Database, preview.Text); w.Close(); };
         ok.Click += async (_, _) =>
         {
+            touched = true;
             Refresh();
             var problem = form.Validate?.Invoke(values);
             if (problem != null) { error.Text = problem; error.IsVisible = true; return; }

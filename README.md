@@ -8,6 +8,9 @@ Built with C# / .NET 10, Avalonia 12 and Npgsql. The full plan (features, archit
 
 - **Browse and query:** lazy object explorer, SQL editor with schema-aware completion, streaming results grid that stays smooth with millions of rows, query history, snippets, command palette (Ctrl+K).
 - **Edit data and schema:** inline grid editing saved in one transaction, table designer, create / alter / drop forms for every object type with a live SQL preview.
+  - **Edit** on any object's page, or **Properties…** in its right-click menu, opens a form for name, schema, owner, tablespace and comment. Only what you change is altered, and the SQL is shown in the form before it runs.
+  - Databases: owner, default tablespace (moving it), connection limit, allow connections, template, comment.
+  - Tablespaces: create (location, page costs, I/O concurrency) and edit.
 - **Move data:** import CSV/JSON/Excel with column mapping, export to CSV/JSON/Excel/SQL/Markdown/HTML/XML, copy tables between databases, backup and restore through pg_dump / pg_restore, run large script files.
 - **Administer:** live server dashboard, sessions and locks (cancel / terminate), top statements, table and index health, vacuum / analyze / reindex, configuration editor, roles and privileges, replication, server logs.
 - **Visual and advanced tools:**
@@ -18,10 +21,11 @@ Built with C# / .NET 10, Avalonia 12 and Npgsql. The full plan (features, archit
   - Visual query builder with automatic joins along foreign keys.
   - LISTEN / NOTIFY console, mock data generator, large object browser.
   - Partition management and foreign data (servers, user mappings, IMPORT FOREIGN SCHEMA).
+  - Partitions: a partitioned table shows "partitioned" in the explorer. Expanding it lists its partitions first, and sub-partitioned partitions expand the same way. The table's Structure › Partitions tab shows the whole tree with bounds, sub-partition keys, rows and sizes.
 - **Autocomplete (Ctrl+Space):** tables, views, columns, functions, types, aliases and join conditions from your database. Objects are cached in memory, so the list opens instantly. Every minute the app checks for changes made elsewhere with one small catalog query, and reloads in the background only when something changed. You can change the interval in Settings › SQL editor.
 - **Copy from the grid:** Ctrl+click column headers to pick columns that are not next to each other. Ctrl+click a cell instead to keep only the selected rows. Then right-click › Copy with headers, or press Ctrl+Shift+C. Copy as CSV, Markdown, HTML, JSON or INSERT works the same way.
 - **Split editor:** show two tabs side by side or stacked, move tabs between panes, and keep the layout across restarts.
-- **Make it yours:** light, dark or follow Windows; accent colours; compact density; editor and grid fonts; NULL display; safety prompts; remappable shortcuts. Every setting applies immediately.
+- **Make it yours:** light, dark or follow Windows; accent colours; compact density; tabs that scroll (slim bar below them) or wrap onto rows; editor and grid fonts; NULL display; safety prompts; remappable shortcuts. Every setting applies immediately.
 
 ## Run it
 

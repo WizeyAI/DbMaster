@@ -103,7 +103,7 @@ public partial class MainWindow
         if (vm.IsSplit)
         {
             var r = Math.Clamp(vm.SplitRatio, 0.15, 0.85);
-            var defs = $"{r.ToString(System.Globalization.CultureInfo.InvariantCulture)}*,5,{(1 - r).ToString(System.Globalization.CultureInfo.InvariantCulture)}*";
+            var defs = $"{r.ToString(System.Globalization.CultureInfo.InvariantCulture)}*,6,{(1 - r).ToString(System.Globalization.CultureInfo.InvariantCulture)}*";
             if (vm.SplitDown)
             {
                 g.RowDefinitions = new RowDefinitions(defs);

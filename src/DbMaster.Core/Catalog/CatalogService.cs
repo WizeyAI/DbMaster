@@ -243,6 +243,28 @@ from pg_inherits i join pg_class c on c.oid = i.inhrelid join pg_namespace n on 
 where i.inhparent = $1 order by c.relname",
         r => new DbObject(r.S(4) == "p" ? ObjectKind.PartitionedTable : ObjectKind.Table, r.S(2), r.S(0), r.U(1)) { Detail = r.S(3), IsPartition = true, EstimatedRows = r.D(5) }, ct, relOid);
 
+    /// <summary>
+    /// Every partition below a partitioned table, at any depth, in tree order (parents before their children).
+    /// Sub-partitioned partitions carry their own partition key.
+    /// </summary>
+    public Task<List<PartitionInfo>> ListPartitionTreeAsync(uint relOid, CancellationToken ct = default) => Q(@"
+with recursive tree as (
+  select i.inhrelid as relid, i.inhparent as parent, 1 as level, array[c.relname::text] as path
+  from pg_inherits i join pg_class c on c.oid = i.inhrelid where i.inhparent = $1
+  union all
+  select i.inhrelid, i.inhparent, t.level + 1, t.path || c.relname::text
+  from tree t join pg_inherits i on i.inhparent = t.relid join pg_class c on c.oid = i.inhrelid
+)
+select c.relname, n.nspname, t.level, p.relname, pg_get_expr(c.relpartbound, c.oid), c.relkind::text,
+       case when c.reltuples < 0 then null else c.reltuples end, pg_total_relation_size(c.oid),
+       case when c.relkind = 'p' then pg_get_partkeydef(c.oid) end, c.oid
+from tree t join pg_class c on c.oid = t.relid join pg_namespace n on n.oid = c.relnamespace join pg_class p on p.oid = t.parent
+order by t.path",
+        r => new PartitionInfo(r.S(0), r.S(1), r.GetInt32(2), r.S(3), r.Str(4), r.S(5) == "p", r.D(6), r.GetInt64(7), r.Str(8), r.U(9)), ct, relOid);
+
+    public Task<string?> PartitionKeyAsync(uint relOid, CancellationToken ct = default) =>
+        WithConnAsync(c => Db.ScalarAsync<string>(c, "select pg_get_partkeydef($1)", ct, relOid), ct);
+
     public Task<List<DbObject>> ListRulesAsync(uint relOid, CancellationToken ct = default) => Q(@"
 select r.rulename, r.oid, pg_get_ruledef(r.oid, true) from pg_rewrite r where r.ev_class = $1 and r.rulename <> '_RETURN' order by 1",
         r => new DbObject(ObjectKind.Rule, "", r.S(0), r.U(1)) { Detail = r.S(2) }, ct, relOid);

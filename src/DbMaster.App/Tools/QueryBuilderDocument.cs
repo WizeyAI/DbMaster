@@ -175,8 +175,8 @@ public sealed class QueryBuilderView : UserControl
         sqlPane.Children.Add(sqlBar);
         sqlPane.Children.Add(_sql);
 
-        var main = Ui.Split(center, sqlPane, false, "*,4,220");
-        Content = Ui.Split(new Border { BorderBrush = Ui.Res("BorderBrush"), BorderThickness = new Thickness(0, 0, 1, 0), Child = left }, main, true, "240,4,*");
+        var main = Ui.Split(center, sqlPane, false, "*,Auto,220");
+        Content = Ui.Split(new Border { BorderBrush = Ui.Res("BorderBrush"), BorderThickness = new Thickness(0, 0, 1, 0), Child = left }, main, true, "240,Auto,*");
     }
 
     protected override void OnDataContextChanged(EventArgs e)

@@ -36,6 +36,26 @@ public partial class ObjectDocumentViewModel : DocumentViewModel
             || (obj.Kind == ObjectKind.Trigger && target.Server.ServerVersionNum >= 140000);
     }
 
+    /// <summary>Opens the properties form for an object; returns the object after the edit, or null if cancelled. Set by the forms module.</summary>
+    public static Func<MainViewModel, DbTarget, DbObject, Task<DbObject?>>? EditHandler { get; set; }
+
+    public bool CanEditProperties => EditHandler != null && Object.Kind is not (ObjectKind.Extension or ObjectKind.Cast or ObjectKind.Language or ObjectKind.EventTrigger
+        or ObjectKind.Publication or ObjectKind.Subscription or ObjectKind.ForeignServer or ObjectKind.ForeignDataWrapper or ObjectKind.Rule or ObjectKind.Policy);
+
+    [RelayCommand]
+    private async Task EditPropertiesAsync()
+    {
+        if (EditHandler == null) return;
+        var updated = await EditHandler(Main, Target, Object);
+        if (updated == null) return;
+        if (updated.Name == Object.Name && updated.Schema == Object.Schema) { await LoadAsync(); return; }
+        // renamed or moved: reopen under the new name
+        var target = Object.Kind == ObjectKind.Database && Target.Database == Object.Name ? Target with { Database = updated.Name } : Target;
+        var main = Main;
+        await main.CloseDocumentAsync(this);
+        await main.OpenObjectAsync(target, updated);
+    }
+
     /// <summary>Set by the view: returns the editor's current text.</summary>
     public Func<string>? EditorText { get; set; }
 

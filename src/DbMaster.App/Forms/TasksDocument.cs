@@ -62,7 +62,7 @@ public sealed class TasksDocumentView : UserControl
             [!IsVisibleProperty] = new Binding("!Tasks.Count") };
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("380,Auto,*") };
         grid.Children.Add(left);
-        var split = new GridSplitter { Width = 1, ResizeDirection = GridResizeDirection.Columns };
+        var split = new GridSplitter { ResizeDirection = GridResizeDirection.Columns };
         Grid.SetColumn(split, 1);
         grid.Children.Add(split);
         var logBox = new DockPanel();

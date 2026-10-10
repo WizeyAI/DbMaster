@@ -148,14 +148,48 @@
     <Setter Property="Fill" Value="{DynamicResource BorderBrush}" />
   </Style>
 
+  <!-- Slim scrollbar (tab strip): a 4px thumb, no arrows, never overlays content. -->
+  <Style Selector="ScrollBar.slim">
+    <Setter Property="Height" Value="5" />
+    <Setter Property="MinHeight" Value="5" />
+    <Setter Property="AllowAutoHide" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent" Padding="0,0,0,1">
+          <Track Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}"
+                 ViewportSize="{TemplateBinding ViewportSize}" Orientation="{TemplateBinding Orientation}" IsDirectionReversed="False">
+            <Thumb Name="thumb">
+              <Thumb.Template>
+                <ControlTemplate><Border Background="{TemplateBinding Background}" CornerRadius="2" /></ControlTemplate>
+              </Thumb.Template>
+            </Thumb>
+          </Track>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ScrollBar.slim /template/ Thumb#thumb"><Setter Property="Background" Value="{DynamicResource TextFaint}" /></Style>
+  <Style Selector="ScrollBar.slim:pointerover /template/ Thumb#thumb"><Setter Property="Background" Value="{DynamicResource Accent}" /></Style>
+
+  <!-- Splitters: a 6px grab area that looks like a 1px line (accent while hovered or dragged). -->
   <Style Selector="GridSplitter">
-    <Setter Property="Background" Value="{DynamicResource BorderBrush}" />
-    <Setter Property="MinWidth" Value="1" />
-    <Setter Property="MinHeight" Value="1" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="MinWidth" Value="6" />
+    <Setter Property="MinHeight" Value="6" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}">
+          <Rectangle Name="PART_Line" Fill="{DynamicResource BorderBrush}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
   </Style>
-  <Style Selector="GridSplitter:pointerover">
-    <Setter Property="Background" Value="{DynamicResource Accent}" />
-  </Style>
+  <Style Selector="GridSplitter[ResizeDirection=Rows]"><Setter Property="Cursor" Value="SizeNorthSouth" /><Setter Property="MinWidth" Value="0" /></Style>
+  <Style Selector="GridSplitter[ResizeDirection=Rows] /template/ Rectangle#PART_Line"><Setter Property="Height" Value="1" /></Style>
+  <Style Selector="GridSplitter[ResizeDirection=Columns]"><Setter Property="Cursor" Value="SizeWestEast" /><Setter Property="MinHeight" Value="0" /></Style>
+  <Style Selector="GridSplitter[ResizeDirection=Columns] /template/ Rectangle#PART_Line"><Setter Property="Width" Value="1" /></Style>
+  <Style Selector="GridSplitter:pointerover /template/ Rectangle#PART_Line"><Setter Property="Fill" Value="{DynamicResource Accent}" /></Style>
 
   <!-- Compact tab strip for inner tabs (results, properties) -->
   <Style Selector="TabControl.inner">

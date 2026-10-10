@@ -257,7 +257,7 @@ public sealed class SchemaCompareView : UserControl
             return d;
         }
         var defs = Ui.Split(Pane("Source", _src), Pane("Target", _tgt), true);
-        var detail = Ui.Split(defs, Pane("Statements for this object", _step), false, "2*,4,*");
+        var detail = Ui.Split(defs, Pane("Statements for this object", _step), false, "2*,Auto,*");
         var scriptBar = Ui.Toolbar(
             Ui.Tool(MaterialIconKind.FileDocumentEditOutline, "Open in query tab", vm.OpenScript),
             Ui.Tool(MaterialIconKind.ContentCopy, "Copy", () => _ = Dialogs.CopyTextAsync(vm.Script)),
@@ -270,7 +270,7 @@ public sealed class SchemaCompareView : UserControl
         script.Children.Add(_script);
         var tabs = new TabControl { Classes = { "inner" }, Items = { new TabItem { Header = "Differences", Content = detail }, new TabItem { Header = "Migration script", Content = script } } };
 
-        var body = Ui.Split(new Border { BorderBrush = Ui.Res("BorderBrush"), BorderThickness = new Thickness(0, 0, 1, 0), Child = left }, tabs, true, "420,4,*");
+        var body = Ui.Split(new Border { BorderBrush = Ui.Res("BorderBrush"), BorderThickness = new Thickness(0, 0, 1, 0), Child = left }, tabs, true, "420,Auto,*");
         var top = new StackPanel { Children = { header, summary, error } };
         var root = new DockPanel();
         DockPanel.SetDock(top, Dock.Top);

@@ -274,7 +274,7 @@ public sealed class MockDataView : UserControl
         DockPanel.SetDock(pt, Dock.Top);
         previewPane.Children.Add(pt);
         previewPane.Children.Add(_preview);
-        Content = Ui.Split(planPane, previewPane, false, "*,4,*");
+        Content = Ui.Split(planPane, previewPane, false, "*,Auto,*");
         _preview.Source = vm.Preview;
     }
 

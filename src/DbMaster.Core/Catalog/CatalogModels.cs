@@ -46,6 +46,8 @@ public sealed record DbObject(ObjectKind Kind, string Schema, string Name, uint 
     };
 }
 
+public sealed record PartitionInfo(string Name, string Schema, int Level, string Parent, string? Bound, bool IsPartitioned, double? EstimatedRows, long SizeBytes, string? PartitionKey, uint Oid);
+
 public sealed record DatabaseInfo(string Name, uint Oid, string Owner, string Encoding, string Collate, string Ctype, bool AllowConnections, bool IsTemplate, string? Comment, int ConnectionLimit, string Tablespace);
 
 public sealed record ColumnInfo

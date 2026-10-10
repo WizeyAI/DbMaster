@@ -8,9 +8,14 @@ using Material.Icons;
 namespace DbMaster.App.Forms;
 
 /// <summary>Phase 2: create / alter / drop for every object type, all through previewed SQL.</summary>
-public static class DdlActions
+public static partial class DdlActions
 {
-    public static void Register() => ExplorerActions.Extensions.Add(Build);
+    public static void Register()
+    {
+        ExplorerActions.Extensions.Add(Build);
+        ObjectDocumentViewModel.EditHandler = EditFromDocumentAsync;
+        TableDocumentViewModel.DesignHandler = (main, t, o) => TableDesignerViewModel.OpenAsync(main, t, o.Schema, o);
+    }
 
     private static readonly string[] CommonTypes =
     {
@@ -77,8 +82,11 @@ public static class DdlActions
             case NodeType.Connection:
                 yield return new("Create database…", () => CreateDatabaseAsync(main, node, t), MaterialIconKind.DatabasePlus);
                 yield return new("Create role…", () => RoleFormAsync(main, node, t, null), MaterialIconKind.AccountPlus);
+                yield return new("Create tablespace…", () => CreateTablespaceAsync(main, node, t), MaterialIconKind.Harddisk);
                 yield break;
             case NodeType.Database:
+                yield return new("Properties…", () => EditDatabaseAsync(main, node, t, o!.Name), MaterialIconKind.Pencil);
+                yield return MenuAction.Separator;
                 yield return new("Create schema…", () => CreateSchemaAsync(main, node, t), MaterialIconKind.FolderPlus);
                 yield return new("Create extension…", () => CreateExtensionAsync(main, node, t), MaterialIconKind.PuzzlePlus);
                 yield return MenuAction.Separator;
@@ -166,6 +174,7 @@ public static class DdlActions
                 yield break;
 
             case ObjectKind.Index:
+                yield return new("Properties…", () => PropertiesAsync(main, node, t, o), MaterialIconKind.Pencil);
                 yield return new("Rename index…", () => RenameAsync(main, node, t, o), MaterialIconKind.RenameBox);
                 yield return new("Comment…", () => CommentAsync(main, node, t, o), MaterialIconKind.CommentOutline);
                 yield return new("Drop index…", () => DropAsync(main, node, t, o), MaterialIconKind.DeleteOutline, Danger: true);
@@ -203,7 +212,12 @@ public static class DdlActions
                 yield return new("Drop extension…", () => DropAsync(main, node, t, o), MaterialIconKind.DeleteOutline, Danger: true);
                 yield break;
 
-            case ObjectKind.Tablespace or ObjectKind.EventTrigger or ObjectKind.Publication or ObjectKind.Subscription or ObjectKind.ForeignServer or ObjectKind.ForeignDataWrapper:
+            case ObjectKind.Tablespace:
+                yield return new("Properties…", () => EditTablespaceAsync(main, node, t, o.Name), MaterialIconKind.Pencil);
+                yield return new("Drop…", () => DropAsync(main, node, t, o), MaterialIconKind.DeleteOutline, Danger: true);
+                yield break;
+
+            case ObjectKind.EventTrigger or ObjectKind.Publication or ObjectKind.Subscription or ObjectKind.ForeignServer or ObjectKind.ForeignDataWrapper:
                 yield return new("Rename…", () => RenameAsync(main, node, t, o), MaterialIconKind.RenameBox);
                 yield return new("Drop…", () => DropAsync(main, node, t, o), MaterialIconKind.DeleteOutline, Danger: true);
                 yield break;
@@ -227,6 +241,7 @@ public static class DdlActions
                 yield return new("Create domain…", () => CreateDomainAsync(main, node, t, schema), MaterialIconKind.CheckCircle);
                 break;
             case "roles": yield return new("Create role…", () => RoleFormAsync(main, node, t, null), MaterialIconKind.AccountPlus); break;
+            case "tablespaces": yield return new("Create tablespace…", () => CreateTablespaceAsync(main, node, t), MaterialIconKind.Harddisk); break;
             case "extensions": yield return new("Create extension…", () => CreateExtensionAsync(main, node, t), MaterialIconKind.PuzzlePlus); break;
             case "columns" when rel != null: yield return new("Add column…", () => AddColumnAsync(main, node, t, rel), MaterialIconKind.TableColumnPlusAfter); break;
             case "indexes" when rel != null: yield return new("Create index…", () => CreateIndexAsync(main, node, t, rel), MaterialIconKind.SortAscending); break;
@@ -243,6 +258,7 @@ public static class DdlActions
 
     private static IEnumerable<MenuAction> Common(ExplorerNode node, MainViewModel main, DbTarget t, DbObject o, bool rename, bool owner, bool comment, bool grant, bool setSchema)
     {
+        yield return new("Properties…", () => PropertiesAsync(main, node, t, o), MaterialIconKind.Pencil);
         if (rename) yield return new("Rename…", () => RenameAsync(main, node, t, o), MaterialIconKind.RenameBox, "F2");
         if (setSchema) yield return new("Move to schema…", () => SetSchemaAsync(main, node, t, o), MaterialIconKind.FolderMove);
         if (owner) yield return new("Change owner…", () => OwnerAsync(main, node, t, o), MaterialIconKind.AccountSwitch);
@@ -385,6 +401,7 @@ public static class DdlActions
     public static async Task<bool> CreateDatabaseAsync(MainViewModel main, ExplorerNode node, DbTarget t)
     {
         var roles = await RolesAsync(t);
+        var spaces = await Core.Ddl.PropertiesSql.ListTablespaceNamesAsync(t.Server, t.Profile.Database);
         return await FormDialog.ShowAsync(new DdlForm
         {
             Title = "Create database", Target = t, Database = t.Profile.Database,
@@ -396,6 +413,7 @@ public static class DdlActions
                 new ChoiceField("encoding", "Encoding", new[] { "UTF8", "LATIN1", "SQL_ASCII", "WIN1252" }),
                 new TextField("collate", "LC_COLLATE (optional; requires template0 if different)") { Placeholder = "en_US.UTF-8" },
                 new TextField("ctype", "LC_CTYPE (optional)"),
+                new ChoiceField("tablespace", "Default tablespace", spaces, "pg_default") { Help = "Where the database's tables and indexes are stored unless they name another tablespace." },
                 new TextField("limit", "Connection limit", "-1"),
                 new TextField("comment", "Comment"),
             },
@@ -403,7 +421,7 @@ public static class DdlActions
             BuildSql = v => DdlBuilder.CreateDatabase(new DatabaseDef
             {
                 Name = v.S("name"), Owner = v.N("owner"), Template = v.N("template"), Encoding = v.N("encoding"), Collate = v.N("collate"), Ctype = v.N("ctype"),
-                ConnectionLimit = v.Int("limit", -1), Comment = v.N("comment"),
+                ConnectionLimit = v.Int("limit", -1), Comment = v.N("comment"), Tablespace = v.S("tablespace") is "pg_default" or "" ? null : v.S("tablespace"),
             }),
             ExecuteText = "Create",
             AfterSuccess = async _ => await main.Explorer.RefreshAsync(node.Type == NodeType.Connection ? node : node.Ancestors().Last()),

@@ -112,7 +112,7 @@
         </Grid.ColumnDefinitions>
 
         <v:ExplorerView x:Name="ExplorerPane" DataContext="{Binding Explorer}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsExplorerVisible}" />
-        <GridSplitter Grid.Column="1" Width="1" ResizeDirection="Columns" IsVisible="{Binding IsExplorerVisible}" />
+        <GridSplitter Grid.Column="1" ResizeDirection="Columns" IsVisible="{Binding IsExplorerVisible}" />
 
         <!-- Editor area: one pane, or two panes side by side / stacked. Layout set in code (MainWindow.Split.cs). -->
         <Grid x:Name="EditorArea" Grid.Column="2">
@@ -125,11 +125,15 @@
                   <Button Classes="tool" Command="{Binding SplitDownwardCommand}" ToolTip.Tip="Split editor down" IsVisible="{Binding !IsSplit}"><mi:MaterialIcon Kind="ViewSplitHorizontal" /></Button>
                   <Button Classes="tool" Command="{Binding UnsplitCommand}" ToolTip.Tip="Close split (tabs move to one pane)" IsVisible="{Binding IsSplit}"><mi:MaterialIcon Kind="ViewAgendaOutline" /></Button>
                 </StackPanel>
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                  <ItemsControl ItemsSource="{Binding PrimaryDocuments}" ItemTemplate="{StaticResource DocTab}">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                  </ItemsControl>
-                </ScrollViewer>
+                <!-- Tabs scroll without an overlaid scrollbar; a slim bar sits below them (or tabs wrap, see MainWindow.Tabs.cs). -->
+                <DockPanel>
+                  <ScrollBar x:Name="PaneATabsBar" DockPanel.Dock="Bottom" Classes="slim" Orientation="Horizontal" IsVisible="False" />
+                  <ScrollViewer x:Name="PaneATabsScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="PaneATabs" ItemsSource="{Binding PrimaryDocuments}" ItemTemplate="{StaticResource DocTab}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </DockPanel>
               </DockPanel>
                 <Rectangle Height="2" VerticalAlignment="Top" x:Name="PaneAFocus" Fill="{DynamicResource Accent}" IsVisible="False" />
               </Panel>
@@ -137,7 +141,7 @@
             <!-- Document views: one wrapper per document, kept alive and moved between panes by code. -->
             <Panel x:Name="PaneAHost" Background="Transparent" />
           </DockPanel>
-          <GridSplitter x:Name="PaneSplitter" Background="{DynamicResource BorderBrush}" IsVisible="{Binding IsSplit}" />
+          <GridSplitter x:Name="PaneSplitter" ResizeDirection="Columns" IsVisible="{Binding IsSplit}" />
           <DockPanel x:Name="PaneB" IsVisible="{Binding IsSplit}">
             <Border DockPanel.Dock="Top" Background="{DynamicResource Bg0}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
               <Panel>
@@ -147,11 +151,15 @@
                   <Button Classes="tool" Command="{Binding SplitDownwardCommand}" ToolTip.Tip="Split editor down" IsVisible="{Binding !IsSplit}"><mi:MaterialIcon Kind="ViewSplitHorizontal" /></Button>
                   <Button Classes="tool" Command="{Binding UnsplitCommand}" ToolTip.Tip="Close split (tabs move to one pane)" IsVisible="{Binding IsSplit}"><mi:MaterialIcon Kind="ViewAgendaOutline" /></Button>
                 </StackPanel>
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                  <ItemsControl ItemsSource="{Binding SecondaryDocuments}" ItemTemplate="{StaticResource DocTab}">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                  </ItemsControl>
-                </ScrollViewer>
+                <!-- Tabs scroll without an overlaid scrollbar; a slim bar sits below them (or tabs wrap, see MainWindow.Tabs.cs). -->
+                <DockPanel>
+                  <ScrollBar x:Name="PaneBTabsBar" DockPanel.Dock="Bottom" Classes="slim" Orientation="Horizontal" IsVisible="False" />
+                  <ScrollViewer x:Name="PaneBTabsScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="PaneBTabs" ItemsSource="{Binding SecondaryDocuments}" ItemTemplate="{StaticResource DocTab}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </DockPanel>
               </DockPanel>
                 <Rectangle Height="2" VerticalAlignment="Top" x:Name="PaneBFocus" Fill="{DynamicResource Accent}" IsVisible="False" />
               </Panel>

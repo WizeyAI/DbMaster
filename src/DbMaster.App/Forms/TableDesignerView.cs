@@ -71,7 +71,7 @@ public sealed class TableDesignerView : UserControl
         var checksBox = new StackPanel { Margin = new Thickness(12, 6), Children = { new TextBlock { Text = "Check constraints", Classes = { "section" }, Margin = new Thickness(0, 0, 0, 4) }, checks } };
         Grid.SetRow(checksBox, 1);
         mid.Children.Add(checksBox);
-        var split = new GridSplitter { Height = 1, ResizeDirection = GridResizeDirection.Rows };
+        var split = new GridSplitter { ResizeDirection = GridResizeDirection.Rows };
         Grid.SetRow(split, 2);
         mid.Children.Add(split);
         Grid.SetRow(sqlPane, 3);

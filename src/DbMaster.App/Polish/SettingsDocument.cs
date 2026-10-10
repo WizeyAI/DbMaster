@@ -194,6 +194,8 @@ public sealed class SettingsView : UserControl
             swatches.Children.Add(b);
         }
         p.Children.Add(Row("Accent colour", swatches, "Used for selection, focus and primary buttons."));
+        p.Children.Add(Row("Tabs that don't fit", Choice(new[] { "Scroll", "Wrap onto more rows" }, s.WrapTabs ? "Wrap onto more rows" : "Scroll", v => { s.WrapTabs = v != "Scroll"; vm.Changed(); }),
+            "Scroll keeps one row of tabs with a slim scrollbar below them (mouse wheel scrolls too)."));
         p.Children.Add(Row("Density", Choice(Enum.GetValues<Density>(), s.Density, v => { s.Density = v; vm.Changed(); }), "Compact fits more rows in result grids."));
     }
 
