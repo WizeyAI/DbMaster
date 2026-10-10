@@ -36,13 +36,19 @@ public partial class TableDocumentView : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
+        if (_attached != null) _attached.PropertyChanged -= OnVmPropertyChanged;
+        _attached = Vm;
         if (Vm == null) return;
-        Vm.PropertyChanged += (_, p) =>
-        {
-            if (p.PropertyName == nameof(TableDocumentViewModel.Ddl)) DdlEditor.Text = Vm.Ddl;
-        };
+        Vm.PropertyChanged += OnVmPropertyChanged;
         DdlEditor.Text = Vm.Ddl;
         OnAttachedVm(Vm);
+    }
+
+    private TableDocumentViewModel? _attached;
+
+    private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs p)
+    {
+        if (p.PropertyName == nameof(TableDocumentViewModel.Ddl) && sender is TableDocumentViewModel vm && vm == _attached) DdlEditor.Text = vm.Ddl;
     }
 
     protected virtual void OnAttachedVm(TableDocumentViewModel vm) { }

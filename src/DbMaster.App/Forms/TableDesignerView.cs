@@ -110,10 +110,16 @@ public sealed class TableDesignerView : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
+        if (_vm != null) _vm.PropertyChanged -= OnVmPropertyChanged;
         _vm = DataContext as TableDesignerViewModel;
         if (_vm == null) return;
         _grid.Source = _vm.Columns;
         _sql.Text = _vm.Sql;
-        _vm.PropertyChanged += (_, p) => { if (p.PropertyName == nameof(TableDesignerViewModel.Sql)) _sql.Text = _vm.Sql; };
+        _vm.PropertyChanged += OnVmPropertyChanged;
+    }
+
+    private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs p)
+    {
+        if (p.PropertyName == nameof(TableDesignerViewModel.Sql) && sender is TableDesignerViewModel vm && vm == _vm) _sql.Text = vm.Sql;
     }
 }

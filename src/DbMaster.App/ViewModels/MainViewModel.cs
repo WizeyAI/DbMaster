@@ -180,14 +180,21 @@ public sealed partial class MainViewModel : ObservableObject
         var paneDocs = DocumentsIn(pane);
         int i = paneDocs.IndexOf(doc);
         var wasActive = ActiveDocument == doc;
-        Documents.Remove(doc);
-        paneDocs.Remove(doc);
-        if (_current[pane] == doc) _current[pane] = paneDocs.Count == 0 ? null : paneDocs[Math.Clamp(i - 1, 0, paneDocs.Count - 1)];
-        if (IsSplit && paneDocs.Count == 0) Unsplit();
-        if (wasActive || ActiveDocument == null)
-            ActiveDocument = _current[IsSplit ? pane : 0] ?? _current[0] ?? Documents.FirstOrDefault();
-        UpdateShown();
-        await doc.OnClosedAsync();
+        try
+        {
+            Documents.Remove(doc);
+            paneDocs.Remove(doc);
+            if (_current[pane] == doc) _current[pane] = paneDocs.Count == 0 ? null : paneDocs[Math.Clamp(i - 1, 0, paneDocs.Count - 1)];
+            if (IsSplit && paneDocs.Count == 0) Unsplit();
+            if (wasActive || ActiveDocument == null)
+                ActiveDocument = _current[IsSplit ? pane : 0] ?? _current[0] ?? Documents.FirstOrDefault();
+            UpdateShown();
+        }
+        finally
+        {
+            // always release the tab's connection, even if a view handler failed above
+            await doc.OnClosedAsync();
+        }
     }
 
     [RelayCommand]

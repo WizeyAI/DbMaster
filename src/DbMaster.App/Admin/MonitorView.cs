@@ -140,17 +140,20 @@ public sealed class MonitorView : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (_vm != null) _vm.Sampled -= OnSampled;
+        if (_vm != null) { _vm.Sampled -= OnSampled; _vm.PropertyChanged -= OnVmPropertyChanged; }
         _vm = DataContext as MonitorViewModel;
         if (_vm == null) return;
         _vm.Sampled += OnSampled;
-        _vm.PropertyChanged += (_, p) =>
-        {
-            if (p.PropertyName is nameof(MonitorViewModel.SelectedPage)) BuildPageTools();
-            if (p.PropertyName is nameof(MonitorViewModel.Interval)) foreach (var c in new[] { _tps, _sessions, _writes, _reads }) { c.SampleSeconds = _vm.Interval; c.Clear(); }
-        };
+        _vm.PropertyChanged += OnVmPropertyChanged;
         foreach (var c in new[] { _tps, _sessions, _writes, _reads }) c.SampleSeconds = _vm.Interval;
         BuildPageTools();
+    }
+
+    private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs p)
+    {
+        if (sender != _vm || _vm == null) return;
+        if (p.PropertyName is nameof(MonitorViewModel.SelectedPage)) BuildPageTools();
+        if (p.PropertyName is nameof(MonitorViewModel.Interval)) foreach (var c in new[] { _tps, _sessions, _writes, _reads }) { c.SampleSeconds = _vm.Interval; c.Clear(); }
     }
 
     private void OnSampled(ServerSample p, ServerSample c, double dt)

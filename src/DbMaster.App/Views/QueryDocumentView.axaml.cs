@@ -53,20 +53,23 @@ public partial class QueryDocumentView : UserControl, IQueryEditorHost
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (_vm != null) _vm.Host = null;
+        // DataContext goes to null when the tab closes; unsubscribe so the closed tab cannot call back into this view
+        if (_vm != null) { _vm.Host = null; _vm.PropertyChanged -= OnVmPropertyChanged; }
         _vm = DataContext as QueryDocumentViewModel;
         if (_vm == null) return;
         _vm.Host = this;
+        _vm.PropertyChanged += OnVmPropertyChanged;
         _loadingText = true;
         Editor.Text = _vm.InitialText;
         Editor.CaretOffset = _vm.InitialCaret;
         _loadingText = false;
-        _vm.PropertyChanged += (_, p) =>
-        {
-            if (p.PropertyName == nameof(QueryDocumentViewModel.IsActive) && _vm.IsActive)
-                Dispatcher.UIThread.Post(Editor.FocusEditor, DispatcherPriority.Input);
-        };
         Dispatcher.UIThread.Post(Editor.FocusEditor, DispatcherPriority.Input);
+    }
+
+    private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs p)
+    {
+        if (p.PropertyName == nameof(QueryDocumentViewModel.IsActive) && sender is QueryDocumentViewModel vm && vm == _vm && vm.IsActive)
+            Dispatcher.UIThread.Post(Editor.FocusEditor, DispatcherPriority.Input);
     }
 
     private void ShowCell(int row, int col)
