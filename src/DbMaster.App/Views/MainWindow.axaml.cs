@@ -1,0 +1,39 @@
+using System.Collections.ObjectModel;
+using Avalonia.Controls;
+using Avalonia.Input;
+using DbMaster.App.ViewModels;
+
+namespace DbMaster.App.Views;
+
+public partial class MainWindow : Window
+{
+    /// <summary>Toolbar buttons contributed by later phases (admin, tools...).</summary>
+    public static ObservableCollection<Control> ToolbarExtensions { get; } = new();
+    private bool _closing;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        Closing += async (_, e) =>
+        {
+            if (_closing || DataContext is not MainViewModel vm) return;
+            e.Cancel = true;
+            _closing = true;
+            await vm.ShutdownAsync();
+            Close();
+        };
+    }
+
+    private void OnTabPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not Control { Tag: DocumentViewModel doc } || DataContext is not MainViewModel vm) return;
+        var props = e.GetCurrentPoint(this).Properties;
+        if (props.IsLeftButtonPressed || props.IsRightButtonPressed) vm.ActiveDocument = doc;
+    }
+
+    private void OnTabReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (sender is not Control { Tag: DocumentViewModel doc } || DataContext is not MainViewModel vm) return;
+        if (e.InitialPressMouseButton == MouseButton.Middle) _ = vm.CloseDocumentAsync(doc);
+    }
+}

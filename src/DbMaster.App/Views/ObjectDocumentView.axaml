@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DbMaster.App.ViewModels"
+             xmlns:c="using:DbMaster.App.Controls"
+             xmlns:d="using:DbMaster.App.Controls.Data"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             x:Class="DbMaster.App.Views.ObjectDocumentView"
+             x:DataType="vm:ObjectDocumentViewModel">
+  <DockPanel Background="{DynamicResource Bg1}">
+    <Border DockPanel.Dock="Top" Classes="toolbar" Padding="12,6">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <mi:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource Accent}" />
+          <TextBlock Text="{Binding Object.DisplayName}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" MaxWidth="600" TextTrimming="CharacterEllipsis" />
+          <Border Classes="chip"><TextBlock Text="{Binding KindLabel}" FontSize="11" Classes="dim" /></Border>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" x:Name="Actions">
+          <Button Classes="tool" Command="{Binding LoadCommand}" ToolTip.Tip="Refresh"><mi:MaterialIcon Kind="Refresh" /></Button>
+          <Button Classes="tool" Command="{Binding OpenInEditorCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="CodeTags" /><TextBlock Text="Open in editor" /></StackPanel>
+          </Button>
+          <Button Classes="tool" Command="{Binding CopyDdlCommand}"><StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="ContentCopy" /><TextBlock Text="Copy" /></StackPanel></Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Border DockPanel.Dock="Top" Background="#22F26B6B" Padding="12,8" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <SelectableTextBlock Text="{Binding Error}" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" />
+    </Border>
+    <Grid RowDefinitions="*,Auto,Auto,200">
+      <c:SqlEditor x:Name="DdlEditor" IsReadOnly="True" />
+      <GridSplitter Grid.Row="1" Height="1" ResizeDirection="Rows" />
+      <Border Grid.Row="2" Classes="toolbar" BorderThickness="0,0,0,1">
+        <ListBox Classes="flat outtabs" ItemsSource="{Binding Tables}" SelectedItem="{Binding SelectedTable}">
+          <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+          <ListBox.ItemTemplate><DataTemplate x:DataType="vm:InfoTable"><TextBlock Text="{Binding Header}" Margin="10,5" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+      <d:DataGridView Grid.Row="3" Source="{Binding SelectedTable.Source}" ShowTypesInHeader="False" />
+    </Grid>
+  </DockPanel>
+</UserControl>

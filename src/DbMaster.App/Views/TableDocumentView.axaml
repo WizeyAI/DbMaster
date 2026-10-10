@@ -1,0 +1,134 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DbMaster.App.ViewModels"
+             xmlns:c="using:DbMaster.App.Controls"
+             xmlns:d="using:DbMaster.App.Controls.Data"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             x:Class="DbMaster.App.Views.TableDocumentView"
+             x:DataType="vm:TableDocumentViewModel">
+  <DockPanel Background="{DynamicResource Bg1}">
+    <!-- Header -->
+    <Border DockPanel.Dock="Top" Classes="toolbar" Padding="12,6">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <mi:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource Accent}" />
+          <TextBlock Text="{Binding Object.QualifiedName}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+          <Border Classes="chip"><TextBlock Text="{Binding KindLabel}" FontSize="11" Classes="dim" /></Border>
+          <TextBlock Text="{Binding Object.Comment}" Classes="faint" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="400" />
+        </StackPanel>
+        <TabStrip Grid.Column="2" SelectedIndex="{Binding SelectedTab}" Classes="segmented">
+          <TabStripItem Content="Data" IsVisible="{Binding HasData}" />
+          <TabStripItem Content="Structure" />
+          <TabStripItem Content="DDL" />
+          <TabStripItem Content="More" />
+        </TabStrip>
+      </Grid>
+    </Border>
+
+    <Panel>
+      <!-- DATA -->
+      <DockPanel IsVisible="{Binding SelectedTab, Converter={x:Static vm:TabConverters.Is0}}">
+        <Border DockPanel.Dock="Top" Classes="toolbar">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <StackPanel Orientation="Horizontal" Spacing="2" x:Name="DataToolbarLeft">
+              <Button Classes="tool" Command="{Binding LoadCommand}" ToolTip.Tip="Refresh (F5)"><mi:MaterialIcon Kind="Refresh" /></Button>
+              <Button Classes="tool" Command="{Binding CancelCommand}" IsVisible="{Binding IsLoading}" ToolTip.Tip="Cancel"><mi:MaterialIcon Kind="StopCircleOutline" Foreground="{DynamicResource Danger}" /></Button>
+              <Rectangle Classes="vsep" />
+            </StackPanel>
+            <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto,Auto" Margin="4,0">
+              <TextBlock Text="WHERE" Classes="faint" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0" />
+              <TextBox Grid.Column="1" Classes="search mono" Text="{Binding WhereText}" PlaceholderText="e.g. status = 'paid' AND total > 100   (Enter to apply)" KeyDown="OnWhereKeyDown" FontSize="12.5" />
+              <TextBlock Grid.Column="2" Text="ORDER BY" Classes="faint" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,6,0" />
+              <TextBox Grid.Column="3" Classes="search mono" Width="200" Text="{Binding OrderText}" PlaceholderText="click headers" KeyDown="OnWhereKeyDown" FontSize="12.5" />
+            </Grid>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+              <Button Classes="tool" Command="{Binding ClearFilterCommand}" ToolTip.Tip="Clear filter and sort"><mi:MaterialIcon Kind="FilterRemoveOutline" /></Button>
+              <Rectangle Classes="vsep" />
+              <Button Classes="tool" Command="{Binding FirstPageCommand}" ToolTip.Tip="First page"><mi:MaterialIcon Kind="PageFirst" /></Button>
+              <Button Classes="tool" Command="{Binding PrevPageCommand}" ToolTip.Tip="Previous page"><mi:MaterialIcon Kind="ChevronLeft" /></Button>
+              <TextBlock Text="{Binding RangeText}" VerticalAlignment="Center" FontSize="12" Margin="4,0" MinWidth="90" TextAlignment="Center" />
+              <Button Classes="tool" Command="{Binding NextPageCommand}" IsEnabled="{Binding HasMore}" ToolTip.Tip="Next page"><mi:MaterialIcon Kind="ChevronRight" /></Button>
+              <ComboBox SelectedItem="{Binding PageSize}" MinWidth="80" ToolTip.Tip="Rows per page">
+                <x:Int32>100</x:Int32>
+                <x:Int32>500</x:Int32>
+                <x:Int32>1000</x:Int32>
+                <x:Int32>5000</x:Int32>
+                <x:Int32>10000</x:Int32>
+                <x:Int32>50000</x:Int32>
+              </ComboBox>
+              <Button Classes="tool" Command="{Binding CountCommand}" ToolTip.Tip="Exact row count">
+                <StackPanel Orientation="Horizontal" Spacing="4"><mi:MaterialIcon Kind="Counter" Classes="sm" /><TextBlock Text="{Binding CountText}" FontSize="12" /></StackPanel>
+              </Button>
+              <Button Classes="tool" ToolTip.Tip="Export this page">
+                <mi:MaterialIcon Kind="Export" />
+                <Button.Flyout>
+                  <MenuFlyout>
+                    <MenuItem Header="Page as CSV…" Command="{Binding ExportPageCommand}" CommandParameter="csv" />
+                    <MenuItem Header="Page as Excel…" Command="{Binding ExportPageCommand}" CommandParameter="xlsx" />
+                    <MenuItem Header="Page as JSON…" Command="{Binding ExportPageCommand}" CommandParameter="json" />
+                    <MenuItem Header="Page as SQL INSERT…" Command="{Binding ExportPageCommand}" CommandParameter="sql" />
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Bg0}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,2">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <StackPanel Orientation="Horizontal" Spacing="6" x:Name="DataStatusLeft">
+              <ProgressBar IsIndeterminate="True" Width="40" MinWidth="40" IsVisible="{Binding IsLoading}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding StatusMessage}" FontSize="12" Classes="dim" />
+            </StackPanel>
+            <Button Grid.Column="2" Classes="link" Command="{Binding OpenSqlInEditorCommand}" ToolTip.Tip="Open this query in a new editor tab">
+              <TextBlock Text="{Binding LastSql, Converter={x:Static vm:TabConverters.OneLine}}" FontSize="11.5" Classes="mono" MaxWidth="600" TextTrimming="CharacterEllipsis" />
+            </Button>
+          </Grid>
+        </Border>
+        <Border DockPanel.Dock="Top" Background="#22F26B6B" Padding="12,8" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <SelectableTextBlock Text="{Binding Error}" Classes="mono" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" FontSize="12.5" />
+        </Border>
+        <d:DataGridView x:Name="Grid" Source="{Binding DataSource}" />
+      </DockPanel>
+
+      <!-- STRUCTURE -->
+      <DockPanel IsVisible="{Binding SelectedTab, Converter={x:Static vm:TabConverters.Is1}}">
+        <Border DockPanel.Dock="Top" Classes="toolbar">
+          <StackPanel Orientation="Horizontal" Spacing="2" x:Name="StructureToolbar">
+            <ListBox Classes="flat outtabs" ItemsSource="{Binding StructureTables}" SelectedItem="{Binding SelectedStructure}">
+              <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+              <ListBox.ItemTemplate><DataTemplate x:DataType="vm:InfoTable"><TextBlock Text="{Binding Header}" Margin="10,5" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+            <Button Classes="tool" Command="{Binding LoadStructureCommand}" ToolTip.Tip="Refresh"><mi:MaterialIcon Kind="Refresh" /></Button>
+          </StackPanel>
+        </Border>
+        <d:DataGridView x:Name="StructureGrid" Source="{Binding SelectedStructure.Source}" ShowTypesInHeader="False" />
+      </DockPanel>
+
+      <!-- DDL -->
+      <DockPanel IsVisible="{Binding SelectedTab, Converter={x:Static vm:TabConverters.Is2}}">
+        <Border DockPanel.Dock="Top" Classes="toolbar">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="tool" Command="{Binding OpenDdlInEditorCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="CodeTags" /><TextBlock Text="Open in editor" /></StackPanel>
+            </Button>
+            <Button Classes="tool" Click="OnCopyDdl">
+              <StackPanel Orientation="Horizontal" Spacing="5"><mi:MaterialIcon Kind="ContentCopy" /><TextBlock Text="Copy" /></StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+        <c:SqlEditor x:Name="DdlEditor" IsReadOnly="True" />
+      </DockPanel>
+
+      <!-- MORE -->
+      <DockPanel IsVisible="{Binding SelectedTab, Converter={x:Static vm:TabConverters.Is3}}">
+        <Border DockPanel.Dock="Top" Classes="toolbar">
+          <ListBox Classes="flat outtabs" ItemsSource="{Binding MoreTables}" SelectedItem="{Binding SelectedMore}">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+            <ListBox.ItemTemplate><DataTemplate x:DataType="vm:InfoTable"><TextBlock Text="{Binding Header}" Margin="10,5" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+        <d:DataGridView Source="{Binding SelectedMore.Source}" ShowTypesInHeader="False" />
+      </DockPanel>
+    </Panel>
+  </DockPanel>
+</UserControl>

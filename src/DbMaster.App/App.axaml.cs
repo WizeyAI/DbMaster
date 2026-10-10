@@ -1,0 +1,41 @@
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using DbMaster.App.Services;
+using DbMaster.App.ViewModels;
+
+namespace DbMaster.App;
+
+public partial class App : Application
+{
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+
+    /// <summary>Feature modules (later phases) register their hooks here before the main window is created.</summary>
+    public static List<Action> Modules { get; } = new();
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            AppServices.Init();
+            MainViewModel.ApplyTheme();
+            Features.Register();
+            var vm = new MainViewModel();
+            desktop.MainWindow = new Views.MainWindow { DataContext = vm };
+            vm.Start();
+        }
+        base.OnFrameworkInitializationCompleted();
+    }
+}
+
+/// <summary>Registers feature modules exactly once.</summary>
+public static class Features
+{
+    private static bool _done;
+    public static void Register()
+    {
+        if (_done) return;
+        _done = true;
+        foreach (var m in App.Modules) m();
+    }
+}

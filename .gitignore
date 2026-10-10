@@ -1,0 +1,11 @@
+bin/
+obj/
+artifacts/
+publish/
+*.user
+.vs/
+.idea/
+TestResults/
+*.received.*
+/screenshots/tmp/
+screenshots/

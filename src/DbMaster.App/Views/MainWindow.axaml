@@ -1,0 +1,158 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DbMaster.App.ViewModels"
+        xmlns:v="using:DbMaster.App.Views"
+        xmlns:mi="using:Material.Icons.Avalonia"
+        x:Class="DbMaster.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="DbMaster" Width="1360" Height="840" MinWidth="760" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://DbMaster/Assets/dbmaster.ico">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+T" Command="{Binding NewQueryTabCommand}" />
+    <KeyBinding Gesture="Ctrl+K" Command="{Binding OpenPaletteCommand}" />
+    <KeyBinding Gesture="Ctrl+P" Command="{Binding OpenPaletteCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+P" Command="{Binding OpenCommandsCommand}" />
+    <KeyBinding Gesture="Ctrl+W" Command="{Binding CloseDocumentCommand}" CommandParameter="{x:Null}" />
+    <KeyBinding Gesture="Ctrl+F4" Command="{Binding CloseDocumentCommand}" CommandParameter="{x:Null}" />
+    <KeyBinding Gesture="Ctrl+Shift+T" Command="{Binding ReopenClosedCommand}" />
+    <KeyBinding Gesture="Ctrl+Tab" Command="{Binding NextDocumentCommand}" CommandParameter="1" />
+    <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding NextDocumentCommand}" CommandParameter="-1" />
+    <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenFileCommand}" />
+    <KeyBinding Gesture="Ctrl+H" Command="{Binding OpenHistoryCommand}" />
+    <KeyBinding Gesture="Ctrl+B" Command="{Binding ToggleExplorerCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+N" Command="{Binding NewConnectionCommand}" />
+    <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding OpenSettingsCommand}" />
+  </Window.KeyBindings>
+
+  <Panel>
+    <DockPanel>
+      <!-- Top bar -->
+      <Border DockPanel.Dock="Top" Classes="toolbar" Padding="8,4">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Border Width="22" Height="22" CornerRadius="6" Background="{DynamicResource Accent}" Margin="2,0,8,0" VerticalAlignment="Center">
+              <mi:MaterialIcon Kind="Database" Foreground="White" Width="14" Height="14" />
+            </Border>
+            <TextBlock Text="DbMaster" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <Button Classes="tool" Command="{Binding NewConnectionCommand}" ToolTip.Tip="New connection (Ctrl+Shift+N)">
+              <StackPanel Orientation="Horizontal" Spacing="6"><mi:MaterialIcon Kind="PowerPlug" /><TextBlock Text="Connect" /></StackPanel>
+            </Button>
+            <Button Classes="tool" Command="{Binding NewQueryTabCommand}" ToolTip.Tip="New query (Ctrl+T)">
+              <StackPanel Orientation="Horizontal" Spacing="6"><mi:MaterialIcon Kind="CodeTags" /><TextBlock Text="Query" /></StackPanel>
+            </Button>
+            <Button Classes="tool" Command="{Binding OpenFileCommand}" ToolTip.Tip="Open SQL file (Ctrl+O)"><mi:MaterialIcon Kind="FolderOpen" /></Button>
+            <Button Classes="tool" Command="{Binding OpenHistoryCommand}" ToolTip.Tip="Query history (Ctrl+H)"><mi:MaterialIcon Kind="History" /></Button>
+            <ItemsControl x:Name="ExtraToolbar" ItemsSource="{x:Static v:MainWindow.ToolbarExtensions}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            </ItemsControl>
+          </StackPanel>
+          <Button Grid.Column="1" HorizontalAlignment="Center" MinWidth="360" MaxWidth="520" HorizontalContentAlignment="Stretch"
+                  Command="{Binding OpenPaletteCommand}" Background="{DynamicResource Bg2}" BorderThickness="0" CornerRadius="6" Padding="10,5">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <mi:MaterialIcon Kind="Magnify" Classes="sm" Foreground="{DynamicResource TextFaint}" />
+              <TextBlock Grid.Column="1" Text="Search tables, views, functions, commands…" Classes="faint" Margin="8,0" />
+              <Border Grid.Column="2" Classes="chip"><TextBlock Text="Ctrl K" FontSize="11" Classes="dim" /></Border>
+            </Grid>
+          </Button>
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2">
+            <Button Classes="tool" Command="{Binding ToggleThemeCommand}" ToolTip.Tip="Toggle light / dark"><mi:MaterialIcon Kind="ThemeLightDark" /></Button>
+            <Button Classes="tool" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="Settings (Ctrl+,)"><mi:MaterialIcon Kind="CogOutline" /></Button>
+            <Button Classes="tool" Command="{Binding AboutCommand}" ToolTip.Tip="About"><mi:MaterialIcon Kind="HelpCircleOutline" /></Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Status bar -->
+      <Border DockPanel.Dock="Bottom" Background="{DynamicResource Bg1}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,3">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBlock Text="{Binding StatusText}" Classes="dim" FontSize="12" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1" Text="{Binding MemoryText}" Classes="faint" FontSize="11.5" Margin="12,0" />
+          <TextBlock Grid.Column="2" Text="{Binding Version, StringFormat='v{0}'}" Classes="faint" FontSize="11.5" />
+        </Grid>
+      </Border>
+
+      <Grid x:Name="MainGrid">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="290" MinWidth="180" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" MinWidth="300" />
+        </Grid.ColumnDefinitions>
+
+        <v:ExplorerView x:Name="ExplorerPane" DataContext="{Binding Explorer}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsExplorerVisible}" />
+        <GridSplitter Grid.Column="1" Width="1" ResizeDirection="Columns" IsVisible="{Binding IsExplorerVisible}" />
+
+        <DockPanel Grid.Column="2">
+          <!-- Tab strip -->
+          <Border DockPanel.Dock="Top" Background="{DynamicResource Bg0}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" IsVisible="{Binding HasDocuments}">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+              <ItemsControl ItemsSource="{Binding Documents}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DocumentViewModel">
+                    <Border x:Name="Tab" Classes="doctab" Classes.active="{Binding IsActive}" PointerPressed="OnTabPressed" PointerReleased="OnTabReleased" Tag="{Binding}">
+                      <Border.ContextMenu>
+                        <ContextMenu>
+                          <MenuItem Header="Close" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseDocumentCommand}" CommandParameter="{Binding}" InputGesture="Ctrl+W" />
+                          <MenuItem Header="Close others" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseOthersCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="Close all" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseAllCommand}" />
+                          <Separator />
+                          <MenuItem Header="Pin tab" ToggleType="CheckBox" IsChecked="{Binding IsPinned}" />
+                        </ContextMenu>
+                      </Border.ContextMenu>
+                      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                        <Rectangle Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Fill="{Binding AccentBrush}" Margin="0,0,7,0" IsVisible="{Binding AccentBrush, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <mi:MaterialIcon Grid.Column="1" Kind="{Binding Icon}" Classes="sm" Margin="0,0,6,0" Foreground="{DynamicResource TextDim}" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Title}" MaxWidth="220" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          <Ellipse Width="6" Height="6" Fill="{DynamicResource Accent}" Margin="6,0,0,0" IsVisible="{Binding IsDirty}" VerticalAlignment="Center" />
+                          <mi:MaterialIcon Kind="Pin" Width="11" Height="11" Margin="5,0,0,0" IsVisible="{Binding IsPinned}" Foreground="{DynamicResource TextDim}" />
+                        </StackPanel>
+                        <Panel Grid.Column="3" Margin="6,0,0,0" Width="18" Height="18">
+                          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="12" MinWidth="12" Height="2" VerticalAlignment="Bottom" />
+                          <Button Classes="tabclose" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseDocumentCommand}" CommandParameter="{Binding}">
+                            <mi:MaterialIcon Kind="Close" Width="12" Height="12" />
+                          </Button>
+                        </Panel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Border>
+
+          <!-- Documents: every view stays alive; only the active one is visible (no re-creation when switching tabs). -->
+          <Panel>
+            <ItemsControl ItemsSource="{Binding Documents}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><Panel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DocumentViewModel">
+                  <ContentControl Content="{Binding}" IsVisible="{Binding IsActive}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <v:WelcomeView IsVisible="{Binding !HasDocuments}" />
+          </Panel>
+        </DockPanel>
+      </Grid>
+    </DockPanel>
+
+    <!-- Toasts -->
+    <ItemsControl ItemsSource="{Binding Toasts}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,18,36">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ToastVm">
+          <Border Classes="card" Padding="12,9" Margin="0,6,0,0" MaxWidth="420" BoxShadow="0 6 24 0 #40000000">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <mi:MaterialIcon Kind="{Binding Icon}" Foreground="{Binding Brush}" />
+              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" MaxWidth="360" />
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Command palette -->
+    <v:CommandPaletteView DataContext="{Binding Palette}" IsVisible="{Binding IsOpen}" />
+  </Panel>
+</Window>

@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DbMaster.App.ViewModels"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             x:Class="DbMaster.App.Views.WelcomeView"
+             x:DataType="vm:MainViewModel">
+  <Border Background="{DynamicResource Bg0}">
+    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="18" MaxWidth="520">
+      <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+        <Border Width="44" Height="44" CornerRadius="11" Background="{DynamicResource Accent}">
+          <mi:MaterialIcon Kind="Database" Foreground="White" Width="26" Height="26" />
+        </Border>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="DbMaster" Classes="h1" FontSize="24" />
+          <TextBlock Text="PostgreSQL, fast." Classes="dim" />
+        </StackPanel>
+      </StackPanel>
+      <UniformGrid Columns="2" HorizontalAlignment="Center">
+        <Button Classes="tool" Margin="4" Padding="14,10" Command="{Binding NewConnectionCommand}" HorizontalAlignment="Stretch">
+          <StackPanel Orientation="Horizontal" Spacing="8"><mi:MaterialIcon Kind="PowerPlug" Foreground="{DynamicResource Accent}" /><TextBlock Text="New connection" /><TextBlock Text="Ctrl+Shift+N" Classes="faint" FontSize="11" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Margin="4" Padding="14,10" Command="{Binding NewQueryTabCommand}" HorizontalAlignment="Stretch">
+          <StackPanel Orientation="Horizontal" Spacing="8"><mi:MaterialIcon Kind="CodeTags" Foreground="{DynamicResource Accent}" /><TextBlock Text="New query" /><TextBlock Text="Ctrl+T" Classes="faint" FontSize="11" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Margin="4" Padding="14,10" Command="{Binding OpenPaletteCommand}" HorizontalAlignment="Stretch">
+          <StackPanel Orientation="Horizontal" Spacing="8"><mi:MaterialIcon Kind="Magnify" Foreground="{DynamicResource Accent}" /><TextBlock Text="Go to anything" /><TextBlock Text="Ctrl+K" Classes="faint" FontSize="11" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Margin="4" Padding="14,10" Command="{Binding OpenFileCommand}" HorizontalAlignment="Stretch">
+          <StackPanel Orientation="Horizontal" Spacing="8"><mi:MaterialIcon Kind="FolderOpen" Foreground="{DynamicResource Accent}" /><TextBlock Text="Open SQL file" /><TextBlock Text="Ctrl+O" Classes="faint" FontSize="11" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+      </UniformGrid>
+      <TextBlock HorizontalAlignment="Center" Classes="faint" FontSize="11.5" TextWrapping="Wrap" TextAlignment="Center"
+                 Text="{Binding DataFolder, StringFormat='Portable data folder: {0}'}" />
+    </StackPanel>
+  </Border>
+</UserControl>

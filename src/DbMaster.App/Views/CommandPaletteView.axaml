@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DbMaster.App.ViewModels"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             x:Class="DbMaster.App.Views.CommandPaletteView"
+             x:DataType="vm:CommandPaletteViewModel">
+  <Panel Background="#30000000" PointerPressed="OnBackdropPressed">
+    <Border Classes="card" Width="640" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,70,0,0" Padding="0" BoxShadow="0 16 48 0 #60000000" PointerPressed="OnCardPressed">
+      <DockPanel MaxHeight="520">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="14,10">
+          <mi:MaterialIcon Kind="Magnify" Foreground="{DynamicResource TextFaint}" Width="18" Height="18" />
+          <TextBox x:Name="Input" Grid.Column="1" Text="{Binding Query}" PlaceholderText="{Binding Placeholder}" BorderThickness="0" Background="Transparent" FontSize="15" Margin="8,0,0,0" KeyDown="OnInputKeyDown" />
+        </Grid>
+        <Rectangle DockPanel.Dock="Top" Height="1" Fill="{DynamicResource BorderBrush}" />
+        <ListBox x:Name="List" Classes="flat" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" Margin="6" Tapped="OnItemTapped">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:PaletteItem">
+              <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,6">
+                <mi:MaterialIcon Kind="{Binding Icon}" Foreground="{Binding IconBrush}" Margin="0,0,10,0" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Subtitle}" Classes="faint" FontSize="11.5" TextTrimming="CharacterEllipsis" IsVisible="{Binding Subtitle, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+                <Border Grid.Column="2" Classes="chip" IsVisible="{Binding Gesture, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <TextBlock Text="{Binding Gesture}" FontSize="11" Classes="dim" />
+                </Border>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+  </Panel>
+</UserControl>

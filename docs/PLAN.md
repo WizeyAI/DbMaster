@@ -1,6 +1,6 @@
 # DbMaster — PostgreSQL Desktop Manager for Windows
 
-**Status:** Proposal for confirmation (no code written yet)
+**Status:** In development (C# / .NET, portable)
 **Date:** 2026-10-10
 **Scope:** PostgreSQL only · Windows 10/11 first · "A to Z" management · fast, never blocks, visually smooth
 
@@ -39,95 +39,86 @@ Takeaway: the 2026 generation of tools (DataGrip 2026.1, DBeaver 26.x, pgAdmin 9
 
 ---
 
-## 3. Recommended tech stack
+## 3. Tech stack (decided: C# / .NET, portable)
 
-### Primary recommendation: **Tauri 2 + Rust core + React/TypeScript UI**
+The stack was switched from the original Tauri proposal to C#/.NET at the owner's request. The app ships as a **portable** folder: no installer, settings and data live next to the executable.
 
-| Layer | Choice (version as of Oct 2026) | Why |
+| Layer | Choice | Why |
 |---|---|---|
-| App shell | **Tauri 2.12** (stable; 3.0 is alpha, migrate later) | ~3–15 MB binaries, ~40–100 MB idle RAM, sub-second start, uses the WebView2 runtime that ships with Windows 11 / most Windows 10. MSI + NSIS installers, auto-updater, sidecars built in. |
-| Core engine | **Rust** (stable), `tokio` | All I/O async and off the UI thread by construction. Cancellation, streaming and backpressure are natural. |
-| PostgreSQL driver | **`tokio-postgres` 0.7.18** + `tokio-postgres-rustls` (TLS, Windows cert store via `rustls-native-certs`) + `deadpool-postgres` (pooling) | Native async protocol, `CancelToken` for instant query cancel, `COPY` in/out streaming, `LISTEN/NOTIFY`, SCRAM-SHA-256, binary/text formats. |
-| SQL parsing | `sqlparser` (pure Rust, PostgreSQL dialect) for statement splitting and statement-type detection; `pg_query` (real PG parser) as an optional upgrade | Correct splitting of `$$` bodies, warnings for `DELETE`/`UPDATE` without `WHERE`. |
-| SSH tunnels | `russh` (pure Rust); fallback to Windows' built-in `ssh.exe` | No OpenSSL/C build pain on Windows. |
-| Secrets | `keyring` crate → **Windows Credential Manager** | Passwords never in plain files. |
-| Local app data | `rusqlite` (SQLite) | Connection profiles, query history, snippets, saved queries, settings. |
-| UI framework | **React 19 + TypeScript + Vite** | Largest ecosystem for the two hard widgets below. |
-| Styling | **Tailwind CSS v4 + Radix UI primitives (shadcn/ui)**, Lucide icons, Inter + JetBrains Mono bundled | Polished, accessible, themeable, dark/light, density switch. |
-| State | Zustand (+ Immer) | Small, fast, no boilerplate. |
-| SQL editor | **Monaco Editor** (custom PostgreSQL language + completion provider) | VS Code feel: multi-cursor, find/replace, folding, minimap, snippets. (CodeMirror 6 is the lighter fallback if load time is an issue.) |
-| Results grid | **Glide Data Grid 6.x** (canvas-rendered, MIT) wrapped behind our own `ResultGrid` component | Canvas rendering scrolls millions of rows at 60 fps. The wrapper lets us swap to a custom canvas grid if needed. |
-| Diagrams | React Flow (xyflow) + ELK auto-layout | ER diagrams, visual explain, query builder. |
-| Formatting | `sql-formatter` (postgresql dialect) | Format SQL. |
-| Backup/restore | `pg_dump` / `pg_restore` / `pg_dumpall` / `psql` as Tauri **sidecars** (bundled optional component, or auto-detected from an installed PostgreSQL) | Same approach as pgAdmin; version-checked against the server. |
-| Testing | `cargo test` + `testcontainers` (PG 13–19), Vitest, Playwright via `tauri-driver`, Criterion benchmarks | Real PG versions in CI. |
-| CI / packaging | GitHub Actions (`windows-latest`) → MSI (WiX) + NSIS `.exe` + portable zip; code signing (Azure Trusted Signing); winget manifest | SmartScreen-clean installs, auto-update channels. |
+| Runtime | **.NET 10 (LTS)**, self-contained single-file `win-x64` | No runtime to install; copy the folder and run. |
+| UI | **Avalonia 12** with the Fluent theme | Native-feeling Windows UI, GPU-rendered (Skia), fast startup. Unlike WPF it also runs headless, so the UI is covered by automated tests and screenshots in CI. |
+| MVVM | CommunityToolkit.Mvvm | Source-generated properties and commands, zero reflection cost. |
+| PostgreSQL driver | **Npgsql 10** | Best-in-class driver: binary COPY, cancellation via cancel request, notices, LISTEN/NOTIFY, SCRAM, SSL, Kerberos/SSPI. |
+| SSH tunnels | SSH.NET | Pure managed, local port forwarding. |
+| Secrets | DPAPI (`ProtectedData`, CurrentUser) | Saved passwords are encrypted for the Windows user; a copied portable folder cannot be decrypted by another account. |
+| SQL editor | AvaloniaEdit + TextMate SQL grammar | Syntax highlighting, folding, search/replace, rectangular selection; custom completion, error squiggles and statement highlighting. |
+| Results grid | **Custom canvas-drawn grid** (`DataGridView`) | Draws only visible cells with cached text layouts; ~1 ms per frame when scrolling cached rows and ~10 ms for a full page of new rows at 1,000,000 rows. |
+| Icons | Material.Icons.Avalonia | 7,000 vector icons, no image assets. |
+| Local storage | JSON files (`System.Text.Json`) + JSON-lines history | No native SQLite dependency in the portable build. |
+| Tests | xUnit v3, Avalonia.Headless, real PostgreSQL | Core logic against a live server; UI flows rendered headless with screenshots. |
 
-### Why not the alternatives
+### Portable layout
 
-| | **Tauri 2 + Rust + React** (recommended) | .NET 9 + WPF/Avalonia + Npgsql | Electron + Node + React | C++ + Qt |
-|---|---|---|---|---|
-| Cold start | ~0.3–0.6 s | ~0.5–1 s (ReadyToRun) | ~1–2 s | ~0.2 s |
-| Idle RAM | ~40–100 MB | ~60–120 MB | ~150–300 MB | ~30–60 MB |
-| Installer | 5–15 MB (+ WebView2 bootstrapper) | 60–90 MB self-contained | 80–120 MB | 20–40 MB |
-| UI polish per hour of work | High | Medium (grids need 3rd-party or custom code) | High | Low |
-| PG driver | `tokio-postgres`: good; **no GSSAPI/SSPI** | **Npgsql**: best-in-class, has Windows integrated auth | `pg`: good | `libpq`: complete |
-| Non-blocking model | Native to Rust async | Good (async/await) | Worker threads needed | Threads |
-| macOS/Linux later | Cheap | Avalonia only | Cheap | Medium |
-| Main risk | WebView2 quirks; Rust learning curve | Data-grid performance, heavier payload | "Heavy" perception, memory | Development speed |
+```
+DbMaster\
+  DbMaster.exe                 (self-contained, single file)
+  DbMaster.Data\               (created on first run)
+    connections.json           (passwords DPAPI-encrypted)
+    settings.json
+    session.json               (open tabs + unsaved editor text)
+    history.jsonl
+    snippets.json
+    error.log
+```
 
-**Decision rule:** Tauri wins on weight, start time and UI polish. The one place .NET/Npgsql is clearly better is Windows integrated authentication (Kerberos/SSPI). If your users must log in to PostgreSQL with Active Directory accounts, say so now; that would tip the recommendation to .NET + Avalonia.
-
----
+If the folder is read-only (for example under Program Files), data falls back to `%LOCALAPPDATA%\DbMaster`. `DBMASTER_DATA_DIR` overrides both.
 
 ## 4. Architecture
 
 ```
-┌──────────────────────────────── Tauri window (WebView2) ────────────────────────────────┐
-│  React UI: shell · object explorer · Monaco editors · canvas grids · dialogs · panels    │
-│  Zustand stores · Web Worker for autocomplete index · no blocking calls                  │
-└───────────────▲──────────────────────────────────────────────────────▲───────────────────┘
-                │ Tauri commands (async, cancellable)                  │ Tauri Channels (streamed rows,
-                │                                                      │ progress, notices, NOTIFY)
-┌───────────────┴──────────────────────────────────────────────────────┴───────────────────┐
-│  Rust core (crate `dbmaster-core`, no Tauri dependency, unit-testable)                   │
-│  ├─ ConnectionManager   profiles · pools · TLS · SSH tunnel · reconnect · keepalive       │
-│  ├─ QueryRunner         per-tab connection · streaming · cancel token · tx state         │
-│  ├─ Catalog             pg_catalog loader · cache · invalidation · DDL generator          │
-│  ├─ DataEditor          change-set → SQL (UPDATE/INSERT/DELETE by PK) · preview · apply  │
-│  ├─ Transfer            COPY import/export · file formats · cross-connection copy        │
-│  ├─ Admin               stats sampling · activity · locks · settings · roles · maint.    │
-│  ├─ Tools               pg_dump/pg_restore/psql process supervision (sidecars)           │
-│  └─ LocalStore          SQLite (history, snippets, profiles) · Credential Manager        │
-└──────────────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────── Avalonia UI (DbMaster.App) ─────────────────────────────┐
+│  MainWindow · Explorer (virtualized flat tree) · Documents (kept alive) · Palette    │
+│  SqlEditor (AvaloniaEdit) · DataGridView (canvas) · Dialogs · Toasts                 │
+│  ViewModels (MVVM) ── never block: every database call is awaited off the UI thread  │
+└──────────────▲──────────────────────────────────────────────────────▲────────────────┘
+               │ async calls, CancellationToken                       │ batched row streams
+┌──────────────┴──────────────────────────────────────────────────────┴────────────────┐
+│  DbMaster.Core (no UI dependency, unit-tested against PostgreSQL)                     │
+│  ├─ Connections   profiles · ServerSession (pooled data source per DB) · SSH · TLS    │
+│  ├─ Query         QuerySession (one connection per tab) · streaming · cancel · tx     │
+│  ├─ Sql           lexer · splitter · classifier · formatter · identifier quoting       │
+│  ├─ Catalog       catalog reader · DDL generator · dependencies · privileges · stats  │
+│  ├─ Completion    schema cache · context-aware completion (aliases, FK joins)         │
+│  ├─ Editing       change sets → UPDATE/INSERT/DELETE by key, applied in a transaction │
+│  ├─ Ddl           create/alter builders with SQL preview                             │
+│  ├─ Transfer      CSV/TSV/JSON/SQL/XLSX writers, COPY import/export, pg_dump runner   │
+│  ├─ Admin         activity · locks · statements · settings · roles · maintenance      │
+│  └─ Analysis      EXPLAIN plan model · schema compare · data compare · mock data      │
+└──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### The "never stuck" rules (enforced from day one)
-1. **No synchronous IPC.** Every Tauri command is `async`; every long command accepts a cancel token and reports progress.
-2. **One connection per job.** Each query tab owns a connection. Object explorer/metadata has its own. Monitoring has its own. Exports run on pool connections. A slow query never blocks browsing.
-3. **Stream everything.** Rows go to the UI through a Tauri Channel in batches (~500 rows). The grid paints the first batch while the rest streams. Configurable in-memory cap (default 50k rows) with "load more" / "export all to file" instead of loading everything.
-4. **Cancel is instant.** `CancelToken` sends a `CancelRequest` on a fresh socket, so it works even while the connection is busy. Target: under 100 ms from click to server cancel.
-5. **Big values are lazy.** Cells over 10 KB are truncated in the grid and fetched in full only when opened in the cell viewer. `bytea` shows a hex/image preview.
-6. **Metadata is cached and lazy.** Tree nodes load on expand. Autocomplete index is built in a Web Worker from the cache. Invalidated when DDL is executed through the app, or on manual refresh.
-7. **Timeouts everywhere.** Connect timeout 10 s, TCP keepalives, optional `statement_timeout` per connection, automatic reconnect when a connection drops outside a transaction.
-8. **Watchdog.** Any command running over 2 s automatically surfaces a progress indicator with a cancel button.
+1. **No blocking calls on the UI thread.** Every database call is `async` and runs with a `CancellationToken`.
+2. **One connection per job.** Each query tab owns a connection; the explorer, autocomplete loader, monitors and exports borrow pooled connections. A slow query never blocks browsing.
+3. **Stream everything.** Rows arrive in batches and are appended to the grid while the query is still running. A configurable cap (default 100,000 rows per result) protects memory; table views page with `LIMIT/OFFSET`.
+4. **Cancel is instant.** Npgsql sends a PostgreSQL cancel request on a separate socket. Verified under 1 s in tests (typically a few ms).
+5. **Results in text mode.** All result columns are read in PostgreSQL's text format, so every type (including extension types, `infinity`, `NaN`, arrays, ranges) displays exactly as `psql` shows it and nothing can fail to decode.
+6. **Metadata is cached and lazy.** Explorer nodes load on expand; the autocomplete snapshot loads in the background with three bulk queries per database.
+7. **Documents are kept alive.** Switching tabs never rebuilds the editor or grid.
 
 ### Safety model
-- Connection **environment tags** (dev / staging / production) with colour on tabs and tree (pgAdmin 9.16-style), and a confirmation on destructive statements against production.
-- **Read-only connections** (`default_transaction_read_only = on`) toggled per connection.
-- **SQL preview before apply** on every dialog and every data edit. The app never runs a change you have not seen.
-- Warnings for `UPDATE`/`DELETE` without `WHERE`, `DROP ... CASCADE`, `TRUNCATE`.
-- Auto `LIMIT` when browsing tables (default 1 000 rows, adjustable), exact row counts only on demand (`reltuples` estimate shown by default).
-- Transaction modes: auto-commit, manual (`BEGIN` on first statement, explicit commit/rollback buttons), and a visible transaction-state indicator.
-
----
+- Environment tags (development / testing / staging / production) with colour on tabs and the explorer, and a confirmation before any write on a production connection.
+- Read-only connections (`default_transaction_read_only = on`).
+- Confirmation for `DROP`, `TRUNCATE`, and `UPDATE`/`DELETE` without `WHERE`.
+- SQL preview before every data edit and DDL change.
+- Auto-commit or manual transaction mode per tab, with a visible transaction state and commit/rollback buttons; closing a tab with an open transaction asks first.
 
 ## 5. Performance budgets (acceptance criteria)
 
 | Metric | Target |
 |---|---|
 | Cold start to interactive | < 1.0 s (warm < 0.5 s) |
-| Installer size | < 25 MB without PostgreSQL client tools |
+| Portable package size | < 70 MB self-contained (no runtime install) |
 | Idle memory (all processes) | < 120 MB |
 | First rows visible | < 50 ms after the server returns the first row |
 | Grid scrolling | 60 fps with 1 M rows × 50 columns resident (streamed in pages) |
@@ -330,12 +321,10 @@ A usable daily driver exists after Phase 1 (about 6 weeks). Full "A to Z" lands 
 
 ## 10. Packaging and distribution
 
-- Installers: MSI (per-user, WiX) and NSIS `.exe` (with WebView2 evergreen bootstrapper), plus a portable zip.
-- Optional component: PostgreSQL client tools (`pg_dump`, `pg_restore`, `psql`) so the base installer stays small.
-- Code signing via Azure Trusted Signing to avoid SmartScreen warnings; winget manifest; in-app auto-update with stable and beta channels.
-- No telemetry by default; opt-in crash reports only.
-
----
+- **Portable only (current decision):** `scripts/publish-portable.ps1` (or `.sh`) produces `artifacts/DbMaster-win-x64/` with a single self-contained `DbMaster.exe` (compressed, ~50–60 MB) and a zip of the folder.
+- No installer, no registry writes, no admin rights. Data lives in `DbMaster.Data` next to the exe.
+- Optional later: code signing, winget manifest, MSI.
+- No telemetry.
 
 ## 11. Risks and mitigations
 
@@ -352,20 +341,13 @@ A usable daily driver exists after Phase 1 (about 6 weeks). Full "A to Z" lands 
 
 ---
 
-## 12. Decisions needed before development starts
+## 12. Decisions taken
 
-1. **Stack:** Tauri 2 + Rust + React (recommended) — or .NET + Avalonia/WPF + Npgsql if Windows integrated (AD/Kerberos) authentication is a must.
-2. **Grid:** Glide Data Grid behind our wrapper (recommended) vs. building our own canvas grid from day one.
-3. **Editor:** Monaco (recommended) vs. CodeMirror 6.
-4. **PostgreSQL client tools:** optional installer component (recommended) vs. always bundled vs. detect-only.
-5. **Licensing:** open source (all proposed libraries are MIT/Apache/BSD) or proprietary — affects nothing technical, but tells us whether to add a licence file and CLA now.
-6. **AI assistant:** keep in Phase 6 as opt-in (recommended) or drop it.
-7. **Phase order:** backup/restore is in Phase 3; say if it must come before editing (Phase 2).
-8. **Team size and target date,** so the estimates can be turned into a dated schedule.
-9. **Minimum PostgreSQL version** to support (proposal: 13; 12 is end-of-life).
-10. **Product name and branding** for the window title, installer and winget id (working name: DbMaster).
-
----
+1. **Stack:** C# / .NET 10 with Avalonia 12 and Npgsql (owner's choice).
+2. **Distribution:** portable folder, no installer for now.
+3. **Grid:** custom canvas grid (built in Phase 0/1, benchmarked in tests).
+4. **Editor:** AvaloniaEdit with TextMate grammar and custom completion.
+5. **Delivery:** all phases, one commit per phase.
 
 ## Sources consulted
 
