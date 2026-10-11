@@ -76,7 +76,7 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
         yield return new("New query", "Open a SQL editor tab", MaterialIconKind.CodeTags, () => { _main.NewQuery(); return Task.CompletedTask; }, "Ctrl+T");
         yield return new("New connection", null, MaterialIconKind.PowerPlug, _main.NewConnectionAsync, "Ctrl+Shift+N");
         yield return new("Open SQL file", null, MaterialIconKind.FolderOpen, () => _main.OpenFileCommand.ExecuteAsync(null), "Ctrl+O");
-        yield return new("Query history", null, MaterialIconKind.History, () => { _main.OpenHistory(); return Task.CompletedTask; }, "Ctrl+H");
+        yield return new("Query history", null, MaterialIconKind.History, () => { _main.OpenHistory(); return Task.CompletedTask; }, "Ctrl+Shift+H");
         yield return new("Toggle theme", "Switch light / dark", MaterialIconKind.ThemeLightDark, () => { _main.ToggleThemeCommand.Execute(null); return Task.CompletedTask; });
         yield return new("Toggle explorer", null, MaterialIconKind.ViewList, () => { _main.ToggleExplorerCommand.Execute(null); return Task.CompletedTask; }, "Ctrl+B");
         yield return new("Close all tabs", null, MaterialIconKind.Close, () => _main.CloseAllCommand.ExecuteAsync(null));

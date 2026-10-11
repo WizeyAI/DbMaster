@@ -456,8 +456,12 @@ public sealed class ExplainView : UserControl
         if (_vm?.Plan == null) return;
         var path = await Dialogs.SaveFileAsync("Save plan", "plan.json", ("JSON plan", new[] { "*.json" }), ("Text plan", new[] { "*.txt" }));
         if (path == null) return;
-        await File.WriteAllTextAsync(path, path.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) ? _vm.Plan.ToText() : _vm.Plan.Json);
-        Dialogs.Notify($"Plan saved to {Path.GetFileName(path)}", NotifyLevel.Success);
+        try
+        {
+            await File.WriteAllTextAsync(path, path.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) ? _vm.Plan.ToText() : _vm.Plan.Json);
+            Dialogs.Notify($"Plan saved to {Path.GetFileName(path)}", NotifyLevel.Success);
+        }
+        catch (Exception ex) { await Dialogs.ErrorAsync("Save plan", ex.Message); }
     }
 
     protected override void OnDataContextChanged(EventArgs e)

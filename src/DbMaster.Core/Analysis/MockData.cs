@@ -214,7 +214,7 @@ from pg_constraint k where k.conrelid = $1 and k.contype = 'f'", r => (Name: r.S
                 {
                     MockKind.Null => null,
                     MockKind.Integer => ((long)Math.Round(c.Min + rnd.NextDouble() * (c.Max - c.Min))).ToString(CultureInfo.InvariantCulture),
-                    MockKind.Decimal => Math.Round(c.Min + rnd.NextDouble() * (c.Max - c.Min), c.Scale).ToString("F" + c.Scale, CultureInfo.InvariantCulture),
+                    MockKind.Decimal => Math.Round(c.Min + rnd.NextDouble() * (c.Max - c.Min), Math.Clamp(c.Scale, 0, 15)).ToString("F" + Math.Clamp(c.Scale, 0, 15), CultureInfo.InvariantCulture),
                     MockKind.RowNumber => ((long)c.Min + i).ToString(CultureInfo.InvariantCulture),
                     MockKind.Boolean => rnd.Next(2) == 0 ? "true" : "false",
                     MockKind.Date => baseDate.AddDays(rnd.Next(-700, 700)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),

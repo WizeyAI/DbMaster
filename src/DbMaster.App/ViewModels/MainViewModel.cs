@@ -185,9 +185,14 @@ public sealed partial class MainViewModel : ObservableObject
             Documents.Remove(doc);
             paneDocs.Remove(doc);
             if (_current[pane] == doc) _current[pane] = paneDocs.Count == 0 ? null : paneDocs[Math.Clamp(i - 1, 0, paneDocs.Count - 1)];
-            if (IsSplit && paneDocs.Count == 0) Unsplit();
-            if (wasActive || ActiveDocument == null)
-                ActiveDocument = _current[IsSplit ? pane : 0] ?? _current[0] ?? Documents.FirstOrDefault();
+            // the tab to show next: the pane's new current one, else the other pane's, else anything left
+            var next = wasActive || ActiveDocument == null ? _current[pane] ?? _current[1 - pane] ?? Documents.FirstOrDefault() : ActiveDocument;
+            if (IsSplit && paneDocs.Count == 0)
+            {
+                ActiveDocument = next; // Unsplit keeps the active document, which must not be the one just closed
+                Unsplit();
+            }
+            if (ActiveDocument == doc || ActiveDocument == null) ActiveDocument = next;
             UpdateShown();
         }
         finally
@@ -365,18 +370,28 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void RestoreSession(SessionState st)
     {
-        foreach (var t in st.Tabs) RestoreTab(t);
-        if (st.Split is "right" or "down" && st.Tabs.Any(t => t.Pane == 1) && st.Tabs.Any(t => t.Pane == 0))
+        bool split = st.Split is "right" or "down" && st.Tabs.Any(t => t.Pane == 1) && st.Tabs.Any(t => t.Pane == 0);
+        if (split)
         {
-            var restored = Documents.ToList();
-            for (int k = 0; k < restored.Count && k < st.Tabs.Count; k++) restored[k].Pane = st.Tabs[k].Pane;
             SplitDown = st.Split == "down";
             SplitRatio = Math.Clamp(st.SplitRatio, 0.15, 0.85);
             IsSplit = true;
+        }
+        // query tabs open at once, table tabs after their server answers: each saved tab carries its own pane and
+        // whether it was active, instead of matching documents to tabs by position
+        DocumentViewModel? active = null;
+        for (int k = 0; k < st.Tabs.Count; k++)
+        {
+            var doc = RestoreTab(st.Tabs[k], split ? st.Tabs[k].Pane : 0, k == st.ActiveIndex);
+            if (doc != null && k == st.ActiveIndex) active = doc;
+        }
+        if (split)
+        {
             _current[1] = DocumentsIn(1).FirstOrDefault();
             _current[0] = DocumentsIn(0).FirstOrDefault();
         }
-        if (Documents.Count > 0) ActiveDocument = Documents[Math.Clamp(st.ActiveIndex, 0, Documents.Count - 1)];
+        if (active != null) ActiveDocument = active;
+        else if (Documents.Count > 0) ActiveDocument = Documents[Math.Clamp(st.ActiveIndex, 0, Documents.Count - 1)]; // a table tab that was active takes over once it opens
         if (ActiveDocument != null)
         {
             _current[IsSplit ? ActiveDocument.Pane : 0] = ActiveDocument;
@@ -385,7 +400,7 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateShown();
     }
 
-    private void RestoreTab(SavedTab t)
+    private DocumentViewModel? RestoreTab(SavedTab t, int pane = 0, bool active = false)
     {
         var p = t.ConnectionId == null ? null : AppServices.Connections.Profiles.FirstOrDefault(x => x.Id == t.ConnectionId);
         switch (t.Kind)
@@ -393,19 +408,40 @@ public sealed partial class MainViewModel : ObservableObject
             case "query":
                 var doc = Add(new QueryDocumentViewModel { InitialText = t.Text ?? "", Title = t.Title ?? "Query", FilePath = t.FilePath, InitialCaret = t.Caret });
                 if (p != null) doc.SetPendingConnection(p, t.Database);
-                break;
+                PlaceRestored(doc, pane);
+                return doc;
             case "table" when p != null && t.Schema != null && t.ObjectName != null:
-                _ = RestoreTableAsync(p, t);
+                _ = RestoreTableAsync(p, t, pane, active);
                 break;
         }
+        return null;
     }
 
-    private async Task RestoreTableAsync(ConnectionProfile p, SavedTab t)
+    private void PlaceRestored(DocumentViewModel doc, int pane)
     {
-        var s = await AppServices.Servers.OpenAsync(p);
-        if (s == null) return;
-        var rel = await new CatalogService(s, t.Database ?? p.Database).ResolveRelationAsync(t.Schema!, t.ObjectName!);
-        if (rel != null) await OpenTableAsync(new DbTarget(p, s, t.Database ?? p.Database), rel);
+        doc.Pane = IsSplit ? pane : 0;
+        if (IsSplit) _current[doc.Pane] ??= doc;
+    }
+
+    private async Task RestoreTableAsync(ConnectionProfile p, SavedTab t, int pane, bool active)
+    {
+        try
+        {
+            var s = await AppServices.Servers.OpenAsync(p);
+            if (s == null) return;
+            var rel = await new CatalogService(s, t.Database ?? p.Database).ResolveRelationAsync(t.Schema!, t.ObjectName!);
+            if (rel == null) return;
+            var before = ActiveDocument;
+            await OpenTableAsync(new DbTarget(p, s, t.Database ?? p.Database), rel);
+            if (ActiveDocument is { } doc && doc != before)
+            {
+                PlaceRestored(doc, pane);
+                // opening a tab activates it; a tab that was not the active one hands activation back
+                if (!active && before != null && Documents.Contains(before)) ActiveDocument = before;
+                UpdateShown();
+            }
+        }
+        catch (Exception ex) { Program.Log(ex); }
     }
 
     public async Task ShutdownAsync()

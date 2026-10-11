@@ -22,10 +22,19 @@ public sealed partial class TasksDocumentViewModel : DocumentViewModel
 
     public TasksDocumentViewModel()
     {
+        _onChanged = () => { if (Selected == null) Selected = TaskCenter.Tasks.FirstOrDefault(); };
         Title = "Tasks";
         Icon = MaterialIconKind.ProgressClock;
         _selected = TaskCenter.Tasks.FirstOrDefault();
-        TaskCenter.Changed += () => { if (Selected == null) Selected = TaskCenter.Tasks.FirstOrDefault(); };
+        TaskCenter.Changed += _onChanged;
+    }
+
+    private readonly Action _onChanged;
+
+    public override Task OnClosedAsync()
+    {
+        TaskCenter.Changed -= _onChanged; // a static event would keep every closed Tasks tab alive
+        return Task.CompletedTask;
     }
 
     [RelayCommand] private void ClearFinished() => TaskCenter.ClearFinished();

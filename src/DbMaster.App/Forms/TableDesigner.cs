@@ -206,13 +206,15 @@ public sealed partial class TableDesignerViewModel : DocumentViewModel
         Columns.Raise();
     }
 
-    public void Move(int row, int delta)
+    /// <summary>Swaps two columns; false when nothing moved (bounds, or an existing table whose columns cannot be reordered).</summary>
+    public bool Move(int row, int delta)
     {
         int to = row + delta;
-        if (row < 0 || to < 0 || to >= Columns.Items.Count) return;
-        if (Existing != null) { Dialogs.Notify("PostgreSQL cannot reorder existing columns.", NotifyLevel.Warning); return; }
+        if (row < 0 || to < 0 || to >= Columns.Items.Count) return false;
+        if (Existing != null) { Dialogs.Notify("PostgreSQL cannot reorder existing columns.", NotifyLevel.Warning); return false; }
         (Columns.Items[row], Columns.Items[to]) = (Columns.Items[to], Columns.Items[row]);
         Columns.Raise();
+        return true;
     }
 
     [RelayCommand]

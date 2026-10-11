@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Npgsql;
 using DbMaster.Core.Sql;
@@ -108,14 +109,18 @@ where a.attrelid = $1 and a.attnum > 0 and not a.attisdropped order by a.attnum"
 
         if (info.IsPartition && info.Parents != null)
         {
-            sb.Append($"{create} {name} PARTITION OF {info.Parents}\n    {info.PartBound}");
-            var extra = cons.Where(k => k.Type is 'c' or 'u' or 'p').ToList();
+            // constraints inherited from the parent come with the partition; only ones declared on it are repeated,
+            // and the list goes before the bound: CREATE TABLE p PARTITION OF parent (...) FOR VALUES ...
+            var local = (await Db.QueryAsync(c, "select conname from pg_constraint where conrelid = $1 and conislocal and coninhcount = 0", r => r.S(0), ct, o.Oid)).ToHashSet();
+            var extra = cons.Where(k => k.Type is 'c' or 'u' or 'p' && local.Contains(k.Name)).ToList();
+            sb.Append($"{create} {name} PARTITION OF {info.Parents}");
             if (extra.Count > 0)
             {
                 sb.Append(" (\n");
                 sb.Append(string.Join(",\n", extra.Select(k => $"    CONSTRAINT {Ident.Quote(k.Name)} {k.Definition}")));
                 sb.Append("\n)");
             }
+            sb.Append($"\n    {info.PartBound}");
             if (info.PartKey != null) sb.Append($"\n    PARTITION BY {info.PartKey}");
             sb.Append(";\n");
         }
@@ -357,13 +362,17 @@ from pg_sequence s join pg_class c on c.oid = s.seqrelid where c.oid = $1",
             x => (Type: x.S(0), Inc: x.L(1), Min: x.L(2), Max: x.L(3), Start: x.L(4), Cache: x.L(5), Cycle: x.B(6), Owner: x.S(7), Comment: x.Str(8), OwnedBy: x.Str(9), Identity: x.B(10)), ct, o.Oid)).Single();
         var sb = new StringBuilder();
         if (r.Identity) sb.Append("-- This sequence backs an identity column; it is managed through the column definition.\n");
-        sb.Append($"CREATE SEQUENCE {(opt.IfNotExists ? "IF NOT EXISTS " : "")}{o.QualifiedName}\n    AS {r.Type}\n    INCREMENT BY {r.Inc}\n    MINVALUE {r.Min}\n    MAXVALUE {r.Max}\n    START WITH {r.Start}\n    CACHE {r.Cache}\n    {(r.Cycle ? "CYCLE" : "NO CYCLE")};\n");
+        var inv = CultureInfo.InvariantCulture;
+        sb.Append($"CREATE SEQUENCE {(opt.IfNotExists ? "IF NOT EXISTS " : "")}{o.QualifiedName}\n    AS {r.Type}\n    INCREMENT BY {r.Inc.ToString(inv)}\n    MINVALUE {r.Min.ToString(inv)}\n    MAXVALUE {r.Max.ToString(inv)}\n    START WITH {r.Start.ToString(inv)}\n    CACHE {r.Cache.ToString(inv)}\n    {(r.Cycle ? "CYCLE" : "NO CYCLE")};\n");
         if (r.OwnedBy != null && !r.Identity) sb.Append($"\nALTER SEQUENCE {o.QualifiedName} OWNED BY {r.OwnedBy};\n");
         if (opt.IncludeOwner) sb.Append($"\nALTER SEQUENCE {o.QualifiedName} OWNER TO {Ident.Quote(r.Owner)};\n");
         if (opt.IncludeComments && r.Comment != null) sb.Append($"\nCOMMENT ON SEQUENCE {o.QualifiedName} IS {Ident.Literal(r.Comment)};\n");
         if (opt.IncludePrivileges) sb.Append(await GrantsAsync(c, "SEQUENCE", o.QualifiedName, $"select relacl, relowner from pg_class where oid = {o.Oid}", ct));
-        var last = await Db.ScalarAsync<long?>(c, $"select last_value from {o.QualifiedName} where is_called", ct);
-        if (last != null) sb.Append($"\nSELECT setval('{o.QualifiedName.Replace("'", "''")}', {last}, true);\n");
+        // reading the current value needs SELECT on the sequence; without it the DDL is still useful
+        var last = await Db.ScalarAsync<bool>(c, "select has_sequence_privilege($1, 'SELECT')", ct, o.Oid)
+            ? await Db.ScalarAsync<long?>(c, $"select last_value from {o.QualifiedName} where is_called", ct)
+            : null;
+        if (last != null) sb.Append($"\nSELECT setval('{o.QualifiedName.Replace("'", "''")}', {last.Value.ToString(CultureInfo.InvariantCulture)}, true);\n");
         return sb.ToString();
     }
 

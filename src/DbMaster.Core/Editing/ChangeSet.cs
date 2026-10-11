@@ -116,45 +116,68 @@ public static class ChangeSet
     /// Runs all statements in one transaction. Each UPDATE/DELETE must touch exactly one row, otherwise everything is
     /// rolled back (the row was changed or deleted by someone else, or the key is not unique).
     /// </summary>
+    /// <summary>Rolls back unless the connection already died, which rolled the transaction back on the server anyway.</summary>
+    private static async Task RollbackAsync(NpgsqlTransaction tx)
+    {
+        try { await tx.RollbackAsync(CancellationToken.None); }
+        catch (Exception e) when (e is ObjectDisposedException or NpgsqlException or InvalidOperationException) { }
+    }
+
     public static async Task<ApplyResult> ApplyAsync(NpgsqlConnection conn, IReadOnlyList<string> statements, CancellationToken ct = default)
     {
         var returned = new List<string?[]?>();
         List<string> retCols = new();
-        await using var tx = await conn.BeginTransactionAsync(ct);
-        for (int i = 0; i < statements.Count; i++)
+        NpgsqlTransaction tx;
+        try { tx = await conn.BeginTransactionAsync(ct); }
+        catch (NpgsqlException ne) { return new ApplyResult(false, ne.Message + " Nothing was saved.", 0, returned, retCols); }
+        try
         {
-            try
+            for (int i = 0; i < statements.Count; i++)
             {
-                await using var cmd = new NpgsqlCommand(statements[i], conn, tx) { AllResultTypesAreUnknown = true };
-                await using var r = await cmd.ExecuteReaderAsync(ct);
-                string?[]? row = null;
-                int n = 0;
-                while (await r.ReadAsync(ct))
+                try
                 {
-                    n++;
-                    row = new string?[r.FieldCount];
-                    for (int k = 0; k < r.FieldCount; k++) row[k] = r.IsDBNull(k) ? null : r.GetString(k);
-                    if (retCols.Count == 0) for (int k = 0; k < r.FieldCount; k++) retCols.Add(r.GetName(k));
+                    await using var cmd = new NpgsqlCommand(statements[i], conn, tx) { AllResultTypesAreUnknown = true };
+                    await using var r = await cmd.ExecuteReaderAsync(ct);
+                    string?[]? row = null;
+                    int n = 0;
+                    while (await r.ReadAsync(ct))
+                    {
+                        n++;
+                        row = new string?[r.FieldCount];
+                        for (int k = 0; k < r.FieldCount; k++) row[k] = r.IsDBNull(k) ? null : r.GetString(k);
+                        if (retCols.Count == 0) for (int k = 0; k < r.FieldCount; k++) retCols.Add(r.GetName(k));
+                    }
+                    await r.DisposeAsync();
+                    long affected = r.RecordsAffected;
+                    bool isDml = statements[i].StartsWith("UPDATE", StringComparison.Ordinal) || statements[i].StartsWith("DELETE", StringComparison.Ordinal);
+                    if (isDml && affected != 1)
+                    {
+                        await RollbackAsync(tx);
+                        return new ApplyResult(false, affected == 0
+                            ? "The row was not found (it may have been changed or deleted by someone else). Nothing was saved."
+                            : $"The row key matched {affected} rows. Nothing was saved.", i, returned, retCols);
+                    }
+                    returned.Add(row);
                 }
-                await r.DisposeAsync();
-                long affected = r.RecordsAffected;
-                bool isDml = statements[i].StartsWith("UPDATE", StringComparison.Ordinal) || statements[i].StartsWith("DELETE", StringComparison.Ordinal);
-                if (isDml && affected != 1)
+                catch (PostgresException pe)
                 {
-                    await tx.RollbackAsync(CancellationToken.None);
-                    return new ApplyResult(false, affected == 0
-                        ? "The row was not found (it may have been changed or deleted by someone else). Nothing was saved."
-                        : $"The row key matched {affected} rows. Nothing was saved.", i, returned, retCols);
+                    await RollbackAsync(tx);
+                    return new ApplyResult(false, pe.MessageText + (pe.Detail != null ? "\n" + pe.Detail : "") + (pe.Hint != null ? "\nHINT: " + pe.Hint : ""), i, returned, retCols);
                 }
-                returned.Add(row);
+                catch (NpgsqlException ne)
+                {
+                    // connection dropped or timed out: the transaction is gone with it
+                    await RollbackAsync(tx);
+                    return new ApplyResult(false, ne.Message + " Nothing was saved.", i, returned, retCols);
+                }
             }
-            catch (PostgresException pe)
-            {
-                await tx.RollbackAsync(CancellationToken.None);
-                return new ApplyResult(false, pe.MessageText + (pe.Detail != null ? "\n" + pe.Detail : "") + (pe.Hint != null ? "\nHINT: " + pe.Hint : ""), i, returned, retCols);
-            }
+            await tx.CommitAsync(ct);
+            return new ApplyResult(true, null, statements.Count, returned, retCols);
         }
-        await tx.CommitAsync(ct);
-        return new ApplyResult(true, null, statements.Count, returned, retCols);
+        finally
+        {
+            // a transaction whose connection died is already gone; disposing it must not throw over the real error
+            try { await tx.DisposeAsync(); } catch (Exception e) when (e is ObjectDisposedException or NpgsqlException) { }
+        }
     }
 }

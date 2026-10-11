@@ -57,11 +57,15 @@ public class EditingUiTests
             var src = Assert.IsType<EditableGridSource>(doc.DataSource);
             int nameCol = src.Columns.ToList().FindIndex(c => c.Name == "name");
             int emailCol = src.Columns.ToList().FindIndex(c => c.Name == "email");
-            src.SetCell(0, nameCol, "Edited Name");
+            int idCol = src.Columns.ToList().FindIndex(c => c.Name == "id");
+            // rows come in heap order, which earlier tests' updates may have changed: find customers by id
+            int RowOf(string id) => Enumerable.Range(0, src.RowCount).First(i => src.GetCell(i, idCol) == id);
+            src.SetCell(RowOf("1"), nameCol, "Edited Name");
             var added = doc.AddRow(0);
             src.SetCell(added, emailCol, "new@example.com");
             src.SetCell(added, nameCol, "New Customer");
-            doc.DeleteRows(new[] { 3 });
+            int row3 = RowOf("3");
+            doc.DeleteRows(new[] { row3 });
             Assert.Equal(3, doc.PendingChanges);
             Shots.Save(w, "editing-pending.png");
             // customer 3 has orders: the FK blocks the delete and the whole change set rolls back
@@ -69,7 +73,7 @@ public class EditingUiTests
             Assert.Contains("foreign key", doc.Error);
             Assert.Equal(3, doc.PendingChanges);
             Assert.NotEqual("Edited Name", await Scalar<string>("select name from shop.customers where id = 1"));
-            doc.DeleteRows(new[] { 3 }); // undelete
+            doc.DeleteRows(new[] { row3 }); // undelete
             await doc.SaveChangesAsync();
             Assert.Null(doc.Error);
             Assert.Equal(0, doc.PendingChanges);

@@ -906,6 +906,7 @@ public sealed class GridSurface : Control
     public void ShowValueHelper()
     {
         var src = Src;
+        if (OpenHelper != null) return; // a second F4 would stack another flyout on the same anchor
         if (src == null || _focusRow < 0 || _focusCol < 0 || _focusRow >= src.RowCount) return;
         var col = src.Columns[_focusCol];
         if (ValueHelperPanel.KindFor(col) == ValueHelperPanel.HelperKind.None) return;

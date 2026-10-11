@@ -255,16 +255,29 @@ public sealed class SettingsView : UserControl
     {
         var s = vm.S;
         var status = new StackPanel { Spacing = 2 };
-        void Detect()
+        int detectRun = 0;
+        void Detect() => _ = DetectAsync();
+        async Task DetectAsync()
         {
+            // every candidate is started with "--version": do that off the UI thread, and only show the latest run
+            int run = ++detectRun;
+            var path = s.PgToolsPath;
             status.Children.Clear();
-            foreach (var name in new[] { "pg_dump", "pg_restore", "psql", "pg_dumpall" })
+            status.Children.Add(new TextBlock { Text = "Looking for tools…", Classes = { "dim" }, FontSize = 12 });
+            var names = new[] { "pg_dump", "pg_restore", "psql", "pg_dumpall" };
+            List<List<PgTool>> found;
+            try { found = await Task.Run(() => names.Select(n => PgTools.FindAll(n, path)).ToList()); }
+            catch (Exception ex) { found = names.Select(_ => new List<PgTool>()).ToList(); Program.Log(ex); }
+            if (run != detectRun) return;
+            status.Children.Clear();
+            for (int i = 0; i < names.Length; i++)
             {
-                var found = PgTools.FindAll(name, s.PgToolsPath);
+                var name = names[i];
+                var list = found[i];
                 status.Children.Add(new TextBlock
                 {
-                    Text = found.Count == 0 ? $"{name}: not found" : $"{name}: {string.Join(", ", found.Take(3).Select(f => $"{f.Version.ToString(2)} ({f.Path})"))}",
-                    Classes = { found.Count == 0 ? "error" : "dim" }, FontSize = 12, TextWrapping = TextWrapping.Wrap,
+                    Text = list.Count == 0 ? $"{name}: not found" : $"{name}: {string.Join(", ", list.Take(3).Select(f => $"{f.Version.ToString(2)} ({f.Path})"))}",
+                    Classes = { list.Count == 0 ? "error" : "dim" }, FontSize = 12, TextWrapping = TextWrapping.Wrap,
                 });
             }
         }

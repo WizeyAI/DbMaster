@@ -341,7 +341,8 @@ order by t.oid",
                 d.Notes.Add("Uses CREATE OR REPLACE VIEW; changing or removing existing columns needs a drop and re-create.");
                 break;
             case "Sequence":
-                Add(s.CreateSql.Replace("CREATE SEQUENCE ", "ALTER SEQUENCE ", StringComparison.Ordinal).Replace(" START WITH ", " RESTART WITH ", StringComparison.Ordinal));
+                // START WITH only records the start value; RESTART would rewind a live sequence and cause duplicate keys
+                Add(s.CreateSql.Replace("CREATE SEQUENCE ", "ALTER SEQUENCE ", StringComparison.Ordinal));
                 if (s.PostSql != null && s.PostSql != t.PostSql) Add(s.PostSql, DiffPhase.SequenceOwner);
                 break;
             case "Extension":
@@ -359,7 +360,10 @@ order by t.oid",
                 {
                     var label = s.EnumLabels[i];
                     if (t.EnumLabels.Contains(label)) continue;
-                    var anchor = i > 0 ? $" AFTER {Ident.Literal(s.EnumLabels[i - 1])}" : s.EnumLabels.Count > 1 ? $" BEFORE {Ident.Literal(s.EnumLabels[1])}" : "";
+                    // the previous source label exists on the target by now (it was there or was just added); for the first
+                    // label, anchor before the first following label the target already has
+                    var before = i == 0 ? s.EnumLabels.Skip(1).FirstOrDefault(t.EnumLabels.Contains) : null;
+                    var anchor = i > 0 ? $" AFTER {Ident.Literal(s.EnumLabels[i - 1])}" : before != null ? $" BEFORE {Ident.Literal(before)}" : "";
                     d.Steps.Add(new MigrationStep(false, s.Phase, s.Order, $"ALTER TYPE {Ident.Qualified(s.Schema, s.Name)} ADD VALUE IF NOT EXISTS {Ident.Literal(label)}{anchor};", OutsideTransaction: true));
                 }
                 break;

@@ -317,10 +317,13 @@ public static partial class DdlActions
             },
         });
         if (ok)
-            foreach (var d in main.Documents.OfType<TableDocumentViewModel>().Where(d => d.Object.Oid == o.Oid && o.Oid != 0).ToList())
+            // OIDs repeat across databases (templates, restores): the tab must belong to the same server and database
+            foreach (var d in main.Documents.OfType<TableDocumentViewModel>().Where(d => d.Object.Oid == o.Oid && o.Oid != 0 && SameDb(d.Target, t)).ToList())
                 await main.CloseDocumentAsync(d);
         return ok;
     }
+
+    private static bool SameDb(DbTarget a, DbTarget b) => a.Profile.Id == b.Profile.Id && a.Database == b.Database;
 
     public static Task<bool> CommentAsync(MainViewModel main, ExplorerNode node, DbTarget t, DbObject o) => FormDialog.ShowAsync(new DdlForm
     {
@@ -501,7 +504,7 @@ public static partial class DdlActions
                     CreateRole = v.B("createrole"), Inherit = v.B("inherit"), Replication = v.B("replication"), BypassRls = v.B("bypassrls"),
                     ConnectionLimit = v.Int("limit", -1), ValidUntil = v.N("until"), MemberOf = v.L("memberof"), Comment = v.S("comment"),
                 };
-                return existing == null ? DdlBuilder.CreateRole(def) : DdlBuilder.AlterRole(def);
+                return existing == null ? DdlBuilder.CreateRole(def) : DdlBuilder.AlterRole(def, current);
             },
             ExecuteText = existing == null ? "Create" : "Save",
             AfterSuccess = async _ =>
@@ -755,7 +758,7 @@ public static partial class DdlActions
             Validate = v => v.L("cols").Count == 0 ? "Pick the referencing columns." : v.S("ref").Length == 0 ? "Choose the referenced table." : null,
             BuildSql = v => DdlBuilder.AddForeignKey(table.QualifiedName, new ForeignKeyDef
             {
-                Name = v.N("name"), Columns = v.L("cols"), RefTable = v.S("ref"),
+                Name = v.N("name"), Columns = v.L("cols"), RefTable = tables.Contains(v.S("ref")) ? v.S("ref") : QuoteTyped(v.S("ref")),
                 RefColumns = v.S("refcols").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
                 OnDelete = v.S("ondelete"), OnUpdate = v.S("onupdate"), Deferrable = v.B("deferrable"), InitiallyDeferred = v.B("deferrable"), NotValid = v.B("notvalid"),
             }),
@@ -819,6 +822,10 @@ public static partial class DdlActions
         });
     }
 
+    /// <summary>A table name typed by hand ("Sales.Orders") becomes a properly quoted qualified name; already quoted text is kept.</summary>
+    private static string QuoteTyped(string text) =>
+        text.Contains('"') || !Ident.TryParseQualified(text, out var schema, out var name) ? text : Ident.Qualified(schema, name);
+
     public static Task<bool> TruncateAsync(MainViewModel main, ExplorerNode node, DbTarget t, DbObject table) => FormDialog.ShowAsync(new DdlForm
     {
         Title = "Truncate table", Subtitle = table.QualifiedName, Target = t, Danger = true,
@@ -834,7 +841,7 @@ public static partial class DdlActions
         ExecuteText = "Truncate",
         AfterSuccess = async _ =>
         {
-            foreach (var d in main.Documents.OfType<TableDocumentViewModel>().Where(d => d.Object.Oid == table.Oid)) await d.LoadAsync();
+            foreach (var d in main.Documents.OfType<TableDocumentViewModel>().Where(d => d.Object.Oid == table.Oid && SameDb(d.Target, t)).ToList()) await d.LoadAsync();
         },
     });
 }

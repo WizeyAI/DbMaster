@@ -183,7 +183,7 @@ from idx) x order by issue = '', bytes desc";
 
     // ------------------------------------------------------------------ maintenance
 
-    public static string MaintenanceSql(MaintenanceOptions o, string? target)
+    public static string MaintenanceSql(MaintenanceOptions o, string? target, int serverVersionNum = 140000)
     {
         var opts = new List<string>();
         switch (o.Operation)
@@ -202,7 +202,13 @@ from idx) x order by issue = '', bytes desc";
                 return $"ANALYZE{(opts.Count > 0 ? " (" + string.Join(", ", opts) + ")" : "")}{(target != null ? " " + target : "")};";
             case "REINDEX":
                 if (o.Verbose) opts.Add("VERBOSE");
-                if (o.Concurrently) opts.Add("CONCURRENTLY");
+                if (o.Concurrently && serverVersionNum >= 140000) opts.Add("CONCURRENTLY");
+                else if (o.Concurrently && target != null)
+                {
+                    // before 14 the keyword goes after the object kind: REINDEX TABLE CONCURRENTLY x
+                    var sp = target.IndexOf(' ');
+                    target = sp > 0 ? target[..sp] + " CONCURRENTLY" + target[sp..] : target;
+                }
                 return $"REINDEX{(opts.Count > 0 ? " (" + string.Join(", ", opts) + ")" : "")} {target};";
             case "CLUSTER":
                 return $"CLUSTER{(o.Verbose ? " (VERBOSE)" : "")}{(target != null ? " " + target : "")};";

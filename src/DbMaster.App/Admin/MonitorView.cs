@@ -219,14 +219,22 @@ public sealed class MonitorView : UserControl
                     var sql = string.Join("\n", idx.Select(i => $"DROP INDEX CONCURRENTLY IF EXISTS {i};"));
                     var edited = await Dialogs.SqlPreviewAsync("Drop indexes", sql, "Drop", danger: true, note: "Unused and duplicate indexes cost write time and space. Each is dropped CONCURRENTLY (no table lock).");
                     if (edited == null) return;
-                    var r = await DbMaster.Core.Ddl.DdlExecutor.ExecuteAsync(_vm.Target.Server, _vm.Target.Database, edited);
-                    if (!r.Success) await Dialogs.ErrorAsync("Drop index", r.Error ?? "");
-                    await _vm.RefreshPageAsync();
+                    try
+                    {
+                        var r = await DbMaster.Core.Ddl.DdlExecutor.ExecuteAsync(_vm.Target.Server, _vm.Target.Database, edited);
+                        if (!r.Success) await Dialogs.ErrorAsync("Drop index", r.Error ?? "");
+                        await _vm.RefreshPageAsync();
+                    }
+                    catch (Exception ex) { await Dialogs.ErrorAsync("Drop index", ex.Message); }
                 }, danger: true));
                 break;
             case "settings":
                 _pageTools.Children.Add(Tool(MaterialIconKind.Pencil, "Change…", () => { if (_grid.CurrentRow >= 0) _ = _vm.EditSettingAsync(_grid.CurrentRow); }));
-                _pageTools.Children.Add(Tool(MaterialIconKind.Refresh, "Reload config", async () => { await _vm.Admin.ReloadConfigAsync(); Dialogs.Notify("Configuration reloaded", NotifyLevel.Success); await _vm.RefreshPageAsync(); }));
+                _pageTools.Children.Add(Tool(MaterialIconKind.Refresh, "Reload config", async () =>
+                {
+                    try { await _vm.Admin.ReloadConfigAsync(); Dialogs.Notify("Configuration reloaded", NotifyLevel.Success); await _vm.RefreshPageAsync(); }
+                    catch (Exception ex) { await Dialogs.ErrorAsync("Reload config", ex.Message); }
+                }));
                 break;
             case "privileges":
                 _pageTools.Children.Add(new ComboBox { MinWidth = 160, [!ItemsControl.ItemsSourceProperty] = new Binding("Roles"), [!SelectingItemsControl.SelectedItemProperty] = new Binding("PrivilegeRole") });

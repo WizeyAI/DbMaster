@@ -78,8 +78,9 @@ public static class PartitionSql
         for (int i = 0; i < months; i++, d = d.AddMonths(1))
         {
             var next = d.AddMonths(1);
-            list.Add(CreatePartition(parentQualified, schema, $"{baseName}_{d:yyyy_MM}",
-                $"FOR VALUES FROM ('{d:yyyy-MM-dd}') TO ('{next:yyyy-MM-dd}')"));
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            list.Add(CreatePartition(parentQualified, schema, $"{baseName}_{d.ToString("yyyy_MM", inv)}",
+                $"FOR VALUES FROM ('{d.ToString("yyyy-MM-dd", inv)}') TO ('{next.ToString("yyyy-MM-dd", inv)}')"));
         }
         return list;
     }

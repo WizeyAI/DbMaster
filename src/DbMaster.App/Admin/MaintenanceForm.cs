@@ -31,8 +31,8 @@ public static class MaintenanceForm
             {
                 var o = new MaintenanceOptions { Operation = v.S("op"), Full = v.B("full"), Freeze = v.B("freeze"), Analyze = v.B("analyze"), SkipLocked = v.B("skiplocked"), Concurrently = v.B("concurrently"), Verbose = v.B("verbose") };
                 if (targets.Count == 0)
-                    return AdminService.MaintenanceSql(o, o.Operation == "REINDEX" ? "DATABASE " + DbMaster.Core.Sql.Ident.Quote(t.Database) : null);
-                return string.Join("\n", targets.Select(tb => AdminService.MaintenanceSql(o, o.Operation == "REINDEX" ? (reindexKind ?? "TABLE") + " " + tb : tb)));
+                    return AdminService.MaintenanceSql(o, o.Operation == "REINDEX" ? "DATABASE " + DbMaster.Core.Sql.Ident.Quote(t.Database) : null, t.Server.ServerVersionNum);
+                return string.Join("\n", targets.Select(tb => AdminService.MaintenanceSql(o, o.Operation == "REINDEX" ? (reindexKind ?? "TABLE") + " " + tb : tb, t.Server.ServerVersionNum)));
             },
             Execute = (_, sql) =>
             {

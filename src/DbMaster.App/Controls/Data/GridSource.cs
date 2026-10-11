@@ -65,6 +65,8 @@ public class ListGridSource : IGridSource
     public IReadOnlyList<GridColumn> Columns => _columns;
     public virtual int RowCount => _view?.Length ?? Rows.Count;
     public int TotalRows => Rows.Count;
+    /// <summary>Every row in data order, ignoring the filter and sort of the view.</summary>
+    public IReadOnlyList<string?[]> AllRows => Rows;
     public virtual bool IsReadOnly => true;
     public event EventHandler? DataChanged;
     public event EventHandler? SchemaChanged;

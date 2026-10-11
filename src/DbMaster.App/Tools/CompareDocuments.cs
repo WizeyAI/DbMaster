@@ -75,8 +75,10 @@ public sealed partial class SchemaCompareViewModel : DocumentViewModel
         {
             var progress = new Progress<string>(s => Summary = s);
             var src = await Task.Run(() => SchemaCompare.SnapshotAsync(Source.Server, Source.Database, schemas, progress));
-            var tgtSchemas = Target.Schema == EndpointVm.AllSchemas || Target.Schema == null ? schemas : schemas;
-            var tgt = await Task.Run(() => SchemaCompare.SnapshotAsync(Target.Server, Target.Database, tgtSchemas, progress));
+            // objects are matched by schema and name, so the same schemas are read on both sides; keep the target picker truthful
+            if (Target.Schema != Source.Schema && (Source.Schema == EndpointVm.AllSchemas ? Target.Schemas.Contains(EndpointVm.AllSchemas) : Target.Schemas.Contains(Source.Schema ?? "")))
+                Target.Schema = Source.Schema;
+            var tgt = await Task.Run(() => SchemaCompare.SnapshotAsync(Target.Server, Target.Database, schemas, progress));
             _all = SchemaCompare.Compare(src, tgt, includeIdentical: true);
             _sourceName = Source.Display;
             _targetName = Target.Display;
@@ -160,6 +162,11 @@ public sealed partial class SchemaCompareViewModel : DocumentViewModel
             }
             Dialogs.Notify("Migration applied", NotifyLevel.Success);
             AppServices.Caches.Invalidate(t.Server, t.Database);
+        }
+        catch (Exception ex)
+        {
+            await Dialogs.ErrorAsync("Migration failed", ex.Message);
+            return;
         }
         finally { IsBusy = false; }
         await CompareAsync();
@@ -284,8 +291,12 @@ public sealed class SchemaCompareView : UserControl
     {
         var path = await Dialogs.SaveFileAsync("Save migration", "migration.sql", ("SQL script", new[] { "*.sql" }));
         if (path == null) return;
-        await File.WriteAllTextAsync(path, vm.Script);
-        Dialogs.Notify($"Saved {Path.GetFileName(path)}", NotifyLevel.Success);
+        try
+        {
+            await File.WriteAllTextAsync(path, vm.Script);
+            Dialogs.Notify($"Saved {Path.GetFileName(path)}", NotifyLevel.Success);
+        }
+        catch (Exception ex) { await Dialogs.ErrorAsync("Save migration", ex.Message); }
     }
 }
 

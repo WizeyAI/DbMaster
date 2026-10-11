@@ -44,8 +44,8 @@ public sealed class TableDesignerView : UserControl
         var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(8, 0, 8, 4) };
         toolbar.Children.Add(Tool(MaterialIconKind.TableColumnPlusAfter, "Add column", () => { _vm?.AddColumnCommand.Execute(null); _grid.SelectCell(_grid.Source!.RowCount - 1, 0); _grid.FocusGrid(); }));
         toolbar.Children.Add(Tool(MaterialIconKind.TableColumnRemove, "Remove", () => _vm?.RemoveColumns(_grid.SelectedRows().ToList())));
-        toolbar.Children.Add(Tool(MaterialIconKind.ArrowUp, "", () => { _vm?.Move(_grid.CurrentRow, -1); _grid.SelectCell(Math.Max(0, _grid.CurrentRow - 1), _grid.CurrentColumn); }, "Move up"));
-        toolbar.Children.Add(Tool(MaterialIconKind.ArrowDown, "", () => { _vm?.Move(_grid.CurrentRow, 1); _grid.SelectCell(_grid.CurrentRow + 1, _grid.CurrentColumn); }, "Move down"));
+        toolbar.Children.Add(Tool(MaterialIconKind.ArrowUp, "", () => { if (_vm?.Move(_grid.CurrentRow, -1) == true) _grid.SelectCell(_grid.CurrentRow - 1, _grid.CurrentColumn); }, "Move up"));
+        toolbar.Children.Add(Tool(MaterialIconKind.ArrowDown, "", () => { if (_vm?.Move(_grid.CurrentRow, 1) == true) _grid.SelectCell(_grid.CurrentRow + 1, _grid.CurrentColumn); }, "Move down"));
         toolbar.Children.Add(new TextBlock { Text = "Double-click or Space toggles checkboxes · Enter/F2 edits · type names like varchar(80), numeric(12,2), uuid, jsonb", Classes = { "faint" }, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) });
 
         var checks = new TextBox { AcceptsReturn = true, Height = 56, PlaceholderText = "CHECK expressions, one per line (e.g. price >= 0)", Classes = { "mono" }, [!TextBox.TextProperty] = new Binding("Checks") };

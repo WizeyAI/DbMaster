@@ -209,7 +209,8 @@ public static class TransferActions
 
     // ------------------------------------------------------------------ backup / restore
 
-    private static PgTool? Tool(string name, ServerSession s) => PgTools.Find(name, s.ServerVersion.Major, AppServices.Settings.PgToolsPath);
+    /// <summary>Finding a tool runs "--version" on every candidate, which can take seconds: never on the UI thread.</summary>
+    private static Task<PgTool?> ToolAsync(string name, ServerSession s) => Task.Run(() => PgTools.Find(name, s.ServerVersion.Major, AppServices.Settings.PgToolsPath));
 
     private static async Task<bool> MissingToolAsync(string name, ServerSession s)
     {
@@ -221,7 +222,7 @@ public static class TransferActions
 
     public static async Task<bool> BackupAsync(MainViewModel main, DbTarget t, string? schema, DbObject? table)
     {
-        var tool = Tool("pg_dump", t.Server);
+        var tool = await ToolAsync("pg_dump", t.Server);
         if (tool == null) return await MissingToolAsync("pg_dump", t.Server);
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmm");
         var name = table != null ? $"{t.Database}-{table.Schema}.{table.Name}" : schema != null ? $"{t.Database}-{schema}" : t.Database;
@@ -233,7 +234,8 @@ public static class TransferActions
             SchemaOnly = v.S("content") == "Schema only", DataOnly = v.S("content") == "Data only",
             Clean = v.B("clean"), IfExists = v.B("clean"), Create = v.B("create"), NoOwner = v.B("noowner"), NoPrivileges = v.B("noprivs"),
             Inserts = v.B("inserts"), ColumnInserts = v.B("inserts"),
-            Schemas = schema != null ? new() { schema } : new(), Tables = table != null ? new() { table.QualifiedName } : new(),
+            // pg_dump treats --schema as a psql-style pattern: unquoted names are folded to lower case
+            Schemas = schema != null ? new() { Ident.Quote(schema) } : new(), Tables = table != null ? new() { table.QualifiedName } : new(),
             ExcludeTableData = v.S("excludedata").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
         };
         return await FormDialog.ShowAsync(new DdlForm
@@ -285,7 +287,7 @@ public static class TransferActions
 
     public static async Task<bool> RestoreAsync(MainViewModel main, DbTarget t)
     {
-        var tool = Tool("pg_restore", t.Server);
+        var tool = await ToolAsync("pg_restore", t.Server);
         return await FormDialog.ShowAsync(new DdlForm
         {
             Title = "Restore", Subtitle = $"into {t.Label}", Target = t, Width = 700,

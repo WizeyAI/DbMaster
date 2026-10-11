@@ -70,9 +70,9 @@ public sealed class ValueHelperPanel : Border
                 var kind = Kind == HelperKind.UnixInteger ? TemporalKind.TimestampTz : _tk;
                 DateTime start = DateTime.Now;
                 TimeSpan? startOffset = null;
-                if (Kind == HelperKind.UnixInteger && long.TryParse(current, out var epoch))
+                if (Kind == HelperKind.UnixInteger && long.TryParse(current, out var epoch) && Temporal.TryFromUnix(epoch, out var fromUnix))
                 {
-                    var inst = Temporal.FromUnix(epoch).ToLocalTime();
+                    var inst = fromUnix.ToLocalTime();
                     start = inst.DateTime;
                     startOffset = inst.Offset;
                 }
@@ -193,7 +193,7 @@ public sealed class ValueHelperPanel : Border
     {
         if (_syncing || _unix == null || !long.TryParse(_unix.Text?.Trim(), out var epoch)) return;
         if (Temporal.LooksLikeMilliseconds(epoch) != Millis && _unit != null) { _syncing = true; _unit.SelectedIndex = Temporal.LooksLikeMilliseconds(epoch) ? 1 : 0; _syncing = false; }
-        var inst = Temporal.FromUnix(epoch, Millis);
+        if (!Temporal.TryFromUnix(epoch, out var inst, Millis)) { _preview.Text = "That Unix time is outside the supported range."; Result = null; return; }
         // a timestamptz keeps the offset typed in the panel; other kinds use local time
         var offset = Temporal.ParseOffset(_offset?.Text) ?? TimeZoneInfo.Local.GetUtcOffset(inst.UtcDateTime);
         var local = inst.ToOffset(offset).DateTime;
@@ -214,7 +214,8 @@ public sealed class ValueHelperPanel : Border
             if (!Temporal.TryParse(_time.Text, out var t, out _)) { _preview.Text = "Enter a time like 14:30:00"; Result = null; return; }
             time = t.TimeOfDay;
         }
-        var value = date.Date + time;
+        // the calendar hands back Local-kind dates; DateTimeOffset refuses those with any offset but the machine's
+        var value = DateTime.SpecifyKind(date.Date + time, DateTimeKind.Unspecified);
         var offset = _offset != null ? Temporal.ParseOffset(_offset.Text) : null;
         if (_offset != null && offset == null) { _preview.Text = "Enter an offset like +03:00"; Result = null; return; }
         var instant = new DateTimeOffset(value, offset ?? TimeZoneInfo.Local.GetUtcOffset(value));

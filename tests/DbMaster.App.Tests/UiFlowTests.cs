@@ -141,18 +141,19 @@ public class UiFlowTests
     [AvaloniaFact]
     public void Welcome_Screen_Renders()
     {
-        AppServices.InitForTests(Path.Combine(Path.GetTempPath(), "dbmaster-ui-empty-" + Environment.ProcessId));
-        AppServices.Settings.RestoreSession = false;
-        var (vm, w) = StartApp(ThemeVariant.Dark, 1200, 700);
-        Shots.Save(w, "welcome.png");
-        w.Close();
-        UiFixtureReset();
-    }
-
-    private static void UiFixtureReset()
-    {
-        // Re-point services to the fixture data folder for other tests.
-        var p = UiFixture.Profile();
-        if (p != null && !AppServices.Connections.Profiles.Any(x => x.Id == p.Id)) AppServices.Connections.Upsert(p);
+        UiFixture.Profile(); // make sure the fixture folder exists first, so it can be restored afterwards
+        try
+        {
+            AppServices.InitForTests(Path.Combine(Path.GetTempPath(), "dbmaster-ui-empty-" + Environment.ProcessId));
+            AppServices.Settings.RestoreSession = false;
+            var (vm, w) = StartApp(ThemeVariant.Dark, 1200, 700);
+            Shots.Save(w, "welcome.png");
+            w.Close();
+        }
+        finally
+        {
+            // Re-point services (data folder, key file, profiles) to the fixture for the other tests.
+            UiFixture.Reset();
+        }
     }
 }

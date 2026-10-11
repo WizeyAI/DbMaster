@@ -2,6 +2,7 @@ using DbMaster.Core.Catalog;
 using DbMaster.Core.Connections;
 using DbMaster.Core.Ddl;
 using DbMaster.Core.Sql;
+using System.Text.RegularExpressions;
 using Npgsql;
 
 namespace DbMaster.Core.Transfer;
@@ -44,41 +45,82 @@ public static class TableCopier
             await using (var c = new NpgsqlCommand($"TRUNCATE {target}", dconn, tx)) await c.ExecuteNonQueryAsync(ct);
 
         var colList = string.Join(", ", cols.Select(Ident.Quote));
-        var fmt = o.CreateTable ? "binary" : "text";
         var select = string.IsNullOrWhiteSpace(o.Where) ? $"{table.QualifiedName} ({colList})" : $"(SELECT {colList} FROM {table.QualifiedName} WHERE {o.Where})";
         await using (var sconn = await src.OpenConnectionAsync(srcDb, ct))
         {
-            await using var outStream = await sconn.BeginRawBinaryCopyAsync($"COPY {select} TO STDOUT (FORMAT {fmt})", ct);
-            await using var inStream = await dconn.BeginRawBinaryCopyAsync($"COPY {target} ({colList}) FROM STDIN (FORMAT {fmt})", ct);
-            var buffer = new byte[1 << 16];
             long bytes = 0;
-            int n;
-            while ((n = await outStream.ReadAsync(buffer, ct)) > 0)
+            void Report() => progress?.Report(new TransferProgress(0, 0, $"{bytes / (1024 * 1024.0):0.0} MB copied"));
+            if (o.CreateTable)
             {
-                await inStream.WriteAsync(buffer.AsMemory(0, n), ct);
-                bytes += n;
-                progress?.Report(new TransferProgress(0, 0, $"{bytes / (1024 * 1024.0):0.0} MB copied"));
+                // the target was created from the source definition, so the types match exactly: binary is fastest
+                await using var outStream = await sconn.BeginRawBinaryCopyAsync($"COPY {select} TO STDOUT (FORMAT binary)", ct);
+                await using var inStream = await dconn.BeginRawBinaryCopyAsync($"COPY {target} ({colList}) FROM STDIN (FORMAT binary)", ct);
+                var buffer = new byte[1 << 16];
+                int n;
+                while ((n = await outStream.ReadAsync(buffer, ct)) > 0)
+                {
+                    await inStream.WriteAsync(buffer.AsMemory(0, n), ct);
+                    bytes += n;
+                    Report();
+                }
+            }
+            else
+            {
+                // an existing table may declare slightly different types (int vs bigint, varchar vs text): text COPY lets the server convert
+                using var reader = await sconn.BeginTextExportAsync($"COPY {select} TO STDOUT (FORMAT text)", ct);
+                await using var writer = await dconn.BeginTextImportAsync($"COPY {target} ({colList}) FROM STDIN (FORMAT text)", ct);
+                var buffer = new char[1 << 15];
+                int n;
+                while ((n = await reader.ReadAsync(buffer.AsMemory(), ct)) > 0)
+                {
+                    await writer.WriteAsync(buffer.AsMemory(0, n), ct);
+                    bytes += n;
+                    Report();
+                }
             }
         }
 
-        // identity columns continue after the copied values
+        // identity columns continue after the copied values (a failure here must not abort the transaction: savepoints)
         foreach (var c in def.Columns.Where(c => c.Identity != "" || c.Default?.StartsWith("nextval(") == true))
         {
             var sql = $"SELECT setval(pg_get_serial_sequence({Ident.Literal(target)}, {Ident.Literal(c.Name)}), coalesce(max({Ident.Quote(c.Name)}), 0) + 1, false) FROM {target}";
-            try { await using var cmd = new NpgsqlCommand(sql, dconn, tx); await cmd.ExecuteScalarAsync(ct); } catch (PostgresException) { /* no sequence: nothing to do */ }
+            await TryInTransactionAsync(dconn, tx, sql, ct); // no sequence: nothing to do
         }
         if (o.CreateTable && o.CopyIndexes)
         {
             foreach (var idx in (await srcCat.ListIndexesAsync(table.Oid, ct)).Where(i => !i.IsConstraint))
             {
-                var ddl = idx.Definition.Replace(" ON " + table.QualifiedName + " ", " ON " + target + " ").Replace(" ON ONLY " + table.QualifiedName + " ", " ON " + target + " ");
-                ddl = System.Text.RegularExpressions.Regex.Replace(ddl, @"^CREATE (UNIQUE )?INDEX (\S+)", m => $"CREATE {m.Groups[1].Value}INDEX");
-                try { await using var cmd = new NpgsqlCommand(ddl, dconn, tx); await cmd.ExecuteNonQueryAsync(ct); } catch (PostgresException) { }
+                // pg_get_indexdef: CREATE [UNIQUE] INDEX name ON [ONLY] schema.table USING ...; the target gets a generated name
+                var ddl = Regex.Replace(idx.Definition, "^CREATE (UNIQUE )?INDEX \\S+ ON (?:ONLY )?" + IdentPattern + "(?:\\." + IdentPattern + ")? ",
+                    m => $"CREATE {m.Groups[1].Value}INDEX ON {target} ");
+                await TryInTransactionAsync(dconn, tx, ddl, ct); // an index that cannot be built here (missing extension, function) is skipped
             }
         }
         await tx.CommitAsync(ct);
         var rows = await Db.ScalarAsync<long>(dconn, $"SELECT count(*) FROM {target}", ct);
         progress?.Report(new TransferProgress(rows, 1, "done"));
         return rows;
+    }
+
+    /// <summary>A quoted (with doubled quotes inside) or bare identifier.</summary>
+    private const string IdentPattern = "(?:\"(?:[^\"]|\"\")*\"|[^\\s\".]+)";
+
+    /// <summary>Runs an optional statement inside the transaction; on a server error only that statement is rolled back.</summary>
+    private static async Task<bool> TryInTransactionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, string sql, CancellationToken ct)
+    {
+        await using (var sp = new NpgsqlCommand("SAVEPOINT dbm_step", conn, tx)) await sp.ExecuteNonQueryAsync(ct);
+        try
+        {
+            await using var cmd = new NpgsqlCommand(sql, conn, tx);
+            await cmd.ExecuteNonQueryAsync(ct);
+            await using (var rel = new NpgsqlCommand("RELEASE SAVEPOINT dbm_step", conn, tx)) await rel.ExecuteNonQueryAsync(ct);
+            return true;
+        }
+        catch (PostgresException)
+        {
+            await using var rb = new NpgsqlCommand("ROLLBACK TO SAVEPOINT dbm_step", conn, tx);
+            await rb.ExecuteNonQueryAsync(ct);
+            return false;
+        }
     }
 }

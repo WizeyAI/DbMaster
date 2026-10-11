@@ -63,7 +63,7 @@
               <StackPanel Orientation="Horizontal" Spacing="8"><c:AppIcon Kind="FolderOpen" /><TextBlock Text="Open" /></StackPanel>
             </Button>
             <Rectangle Classes="vsep" />
-            <Button Classes="tool" Command="{Binding OpenHistoryCommand}" ToolTip.Tip="Query history (Ctrl+H)"><c:AppIcon Kind="History" /></Button>
+            <Button Classes="tool" Command="{Binding OpenHistoryCommand}" ToolTip.Tip="Query history (Ctrl+Shift+H)"><c:AppIcon Kind="History" /></Button>
             <ItemsControl x:Name="ExtraToolbar" ItemsSource="{x:Static v:MainWindow.ToolbarExtensions}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>

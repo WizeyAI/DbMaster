@@ -142,8 +142,8 @@ public partial class TableDocumentViewModel : DocumentViewModel
         if (Session == null || !HasData) return;
         if (!await BeforeReloadAsync()) return;
         _cts?.Cancel();
-        _cts = new CancellationTokenSource();
-        var ct = _cts.Token;
+        var cts = _cts = new CancellationTokenSource();
+        var ct = cts.Token;
         IsLoading = true;
         IsBusy = true;
         Error = null;
@@ -168,11 +168,11 @@ public partial class TableDocumentViewModel : DocumentViewModel
             if (string.IsNullOrEmpty(CountText)) UpdateEstimate();
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { Error = ex.Message; }
+        catch (Exception ex) { if (!ct.IsCancellationRequested) Error = ex.Message; }
         finally
         {
-            IsLoading = false;
-            IsBusy = false;
+            // a superseded load must not clear the spinner of the one that replaced it
+            if (ReferenceEquals(_cts, cts)) { IsLoading = false; IsBusy = false; }
         }
     }
 
@@ -365,7 +365,7 @@ public partial class TableDocumentViewModel : DocumentViewModel
             "null" => $"{col} IS NULL",
             "notnull" => $"{col} IS NOT NULL",
             "ne" => value == null ? $"{col} IS NOT NULL" : $"{col} <> {lit}",
-            "like" => $"{col}::text ILIKE {Ident.Literal("%" + value + "%")}",
+            "like" => $"{col}::text ILIKE {Ident.Literal("%" + ExportHelper.EscapeLike(value ?? "") + "%")}",
             "gt" => $"{col} > {lit}",
             "lt" => $"{col} < {lit}",
             _ => value == null ? $"{col} IS NULL" : $"{col} = {lit}",
@@ -528,6 +528,9 @@ public partial class TableDocumentViewModel : DocumentViewModel
 
 public static class ExportHelper
 {
+    /// <summary>A value used as a LIKE pattern must not act as one: %, _ and the escape character are escaped.</summary>
+    public static string EscapeLike(string value) => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+
     public static async Task ExportGridAsync(IGridSource? src, string format, string baseName)
     {
         if (src == null) return;
@@ -536,16 +539,20 @@ public static class ExportHelper
         if (path == null) return;
         var cols = src.Columns.Select(c => c.ToFormat()).ToList();
         var rows = Enumerable.Range(0, src.RowCount).Select(r => Enumerable.Range(0, cols.Count).Select(c => src.GetCell(r, c)).ToArray()).ToList();
-        await Task.Run(() =>
+        try
         {
-            if (ext == "xlsx") DbMaster.Core.Transfer.XlsxWriter.Write(path, cols, rows, baseName);
-            else
+            await Task.Run(() =>
             {
-                var fmt = ext switch { "json" => DbMaster.Core.Transfer.TextFormat.Json, "sql" => DbMaster.Core.Transfer.TextFormat.SqlInsert, "md" => DbMaster.Core.Transfer.TextFormat.Markdown, _ => DbMaster.Core.Transfer.TextFormat.Csv };
-                using var w = new StreamWriter(path, false, new UTF8Encoding(false));
-                DbMaster.Core.Transfer.TextFormats.Write(w, fmt, cols, rows, true, baseName);
-            }
-        });
-        Dialogs.Notify($"Exported {rows.Count:N0} rows to {Path.GetFileName(path)}", NotifyLevel.Success);
+                if (ext == "xlsx") DbMaster.Core.Transfer.XlsxWriter.Write(path, cols, rows, baseName);
+                else
+                {
+                    var fmt = ext switch { "json" => DbMaster.Core.Transfer.TextFormat.Json, "sql" => DbMaster.Core.Transfer.TextFormat.SqlInsert, "md" => DbMaster.Core.Transfer.TextFormat.Markdown, _ => DbMaster.Core.Transfer.TextFormat.Csv };
+                    using var w = new StreamWriter(path, false, new UTF8Encoding(false));
+                    DbMaster.Core.Transfer.TextFormats.Write(w, fmt, cols, rows, true, baseName);
+                }
+            });
+            Dialogs.Notify($"Exported {rows.Count:N0} rows to {Path.GetFileName(path)}", NotifyLevel.Success);
+        }
+        catch (Exception ex) { await Dialogs.ErrorAsync("Export", ex.Message); }
     }
 }
