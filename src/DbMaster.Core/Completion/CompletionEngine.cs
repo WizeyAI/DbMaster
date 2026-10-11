@@ -2,7 +2,7 @@ using DbMaster.Core.Sql;
 
 namespace DbMaster.Core.Completion;
 
-public enum CompletionKind { Keyword, Schema, Table, View, Column, Function, Alias, Join, Type, Snippet }
+public enum CompletionKind { Keyword, Schema, Table, View, Column, Function, Alias, Join, Type, Snippet, Value, Picker }
 
 public sealed record CompletionItem(string Label, string InsertText, CompletionKind Kind, string? Detail = null, int Priority = 50)
 {
@@ -10,6 +10,9 @@ public sealed record CompletionItem(string Label, string InsertText, CompletionK
 }
 
 public sealed record CompletionResult(int ReplaceStart, int ReplaceLength, IReadOnlyList<CompletionItem> Items);
+
+/// <summary>A column on the left of a comparison (<c>created_at = |</c>), used for value suggestions.</summary>
+public sealed record ValueContext(string Column, string Type, string Operator);
 
 public sealed record TableRef(string? Schema, string Name, string? Alias, CachedRelation? Relation)
 {
@@ -39,6 +42,100 @@ public static class CompletionEngine
         "WHERE","GROUP","ORDER","HAVING","LIMIT","OFFSET","UNION","INTERSECT","EXCEPT","ON","JOIN","LEFT","RIGHT","FULL","INNER","CROSS",
         "NATURAL","SET","VALUES","RETURNING","WINDOW","FETCH","FOR","SELECT","USING","LATERAL","DEFAULT","OUTER",
     };
+
+    /// <summary>Insert text of picker items; the editor opens a calendar instead of inserting it.</summary>
+    public const string PickDate = "\u0001date", PickUnix = "\u0001unix";
+
+    private static readonly HashSet<string> Comparisons = new() { "=", "<", ">", "<=", ">=", "<>", "!=" };
+
+    /// <summary>The column being compared at the caret, if any: <c>col = |</c>, <c>t.col &gt;= |</c>, <c>col BETWEEN | AND |</c>.</summary>
+    public static ValueContext? ValueContextAt(string text, int caret, SchemaCache? cache)
+    {
+        if (cache == null) return null;
+        caret = Math.Clamp(caret, 0, text.Length);
+        var stmt = SqlSplitter.AtCaret(text, caret);
+        int stmtStart = stmt != null && caret >= stmt.Value.Start ? stmt.Value.Start : caret;
+        int stmtEnd = stmt != null && caret <= stmt.Value.End ? stmt.Value.End : text.Length;
+        int ws = caret;
+        while (ws > stmtStart && (char.IsLetterOrDigit(text[ws - 1]) || text[ws - 1] is '_' or '\'' or '-' or ':')) ws--;
+        var tokens = SqlLexer.Tokenize(text[stmtStart..ws]);
+        if (tokens.Count < 2) return null;
+        int opIndex;
+        string op;
+        var lastTok = tokens[^1];
+        if (lastTok.Kind == TokenKind.Operator && Comparisons.Contains(lastTok.Text)) { opIndex = tokens.Count - 1; op = lastTok.Text; }
+        else if (lastTok.Is("BETWEEN")) { opIndex = tokens.Count - 1; op = "BETWEEN"; }
+        else if (lastTok.Is("AND") && BetweenBefore(tokens) is int b) { opIndex = b; op = "BETWEEN"; }
+        else return null;
+        int ci = opIndex - 1;
+        if (ci < 0 || tokens[ci].Kind is not (TokenKind.Word or TokenKind.QuotedIdent)) return null;
+        var column = SqlLexer.Unquote(tokens[ci]);
+        string? qualifier = ci >= 2 && tokens[ci - 1].Text == "." ? SqlLexer.Unquote(tokens[ci - 2]) : null;
+        var refs = ParseTableRefs(text[stmtStart..Math.Max(stmtStart, stmtEnd)], cache);
+        foreach (var r in refs.Where(r => r.Relation != null && (qualifier == null || string.Equals(r.Handle, qualifier, StringComparison.OrdinalIgnoreCase))))
+        {
+            var col = r.Relation!.Columns.FirstOrDefault(c => string.Equals(c.Name, column, StringComparison.OrdinalIgnoreCase));
+            if (col != null) return new ValueContext(col.Name, col.Type, op);
+        }
+        return null;
+    }
+
+    /// <summary>For "x BETWEEN low AND |": the index of BETWEEN, scanning back over the lower bound expression.</summary>
+    private static int? BetweenBefore(List<SqlToken> tokens)
+    {
+        int depth = 0;
+        for (int i = tokens.Count - 2; i >= 0; i--)
+        {
+            var t = tokens[i];
+            if (t.Text == ")") depth++;
+            else if (t.Text == "(") { if (depth == 0) return null; depth--; }
+            else if (depth == 0 && t.Kind == TokenKind.Word)
+            {
+                if (t.Is("BETWEEN")) return i;
+                if (t.Is("AND") || t.Is("OR") || t.Is("WHERE") || t.Is("ON") || ClauseEnd.Contains(t.Text)) return null;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Suggestions for the value side of a comparison with a date/time column (or an integer Unix-time column).</summary>
+    public static List<CompletionItem> ValueSuggestions(ValueContext ctx)
+    {
+        var items = new List<CompletionItem>();
+        var kind = Editing.Temporal.KindOf(ctx.Type);
+        var now = DateTime.Now;
+        if (kind != Editing.TemporalKind.None)
+        {
+            items.Add(new CompletionItem("Pick date and time…", PickDate, CompletionKind.Picker, "calendar", 100) { Description = "Choose a date and time and insert it as a literal" });
+            items.Add(new CompletionItem("From Unix time…", PickUnix, CompletionKind.Picker, "convert", 99) { Description = "Paste a Unix timestamp (seconds or milliseconds) and insert the date" });
+            if (kind == Editing.TemporalKind.Time)
+            {
+                items.Add(new CompletionItem("localtime", "localtime", CompletionKind.Value, "time now", 98));
+                items.Add(new CompletionItem($"'{now:HH:mm:ss}'", $"'{now:HH:mm:ss}'", CompletionKind.Value, "this time", 97));
+                return items;
+            }
+            items.Add(new CompletionItem("now()", "now()", CompletionKind.Value, "current date and time", 98));
+            items.Add(new CompletionItem("current_date", "current_date", CompletionKind.Value, "today", 97));
+            items.Add(new CompletionItem("date_trunc('day', now())", "date_trunc('day', now())", CompletionKind.Value, "start of today", 96));
+            foreach (var (span, label) in new[] { ("1 hour", "an hour ago"), ("1 day", "a day ago"), ("7 days", "a week ago"), ("30 days", "30 days ago") })
+                items.Add(new CompletionItem($"now() - interval '{span}'", $"now() - interval '{span}'", CompletionKind.Value, label, 95));
+            var today = Editing.Temporal.Format(kind == Editing.TemporalKind.Date ? kind : kind, now.Date, kind == Editing.TemporalKind.TimestampTz ? TimeZoneInfo.Local.GetUtcOffset(now) : null);
+            items.Add(new CompletionItem($"'{today}'", $"'{today}'", CompletionKind.Value, "today, as a literal", 94));
+            if (ctx.Operator == "BETWEEN")
+                items.Add(new CompletionItem("date_trunc('month', now()) AND now()", "date_trunc('month', now()) AND now()", CompletionKind.Value, "this month so far", 93));
+        }
+        else if (Editing.Temporal.IsInteger(ctx.Type) && LooksLikeTime(ctx.Column))
+        {
+            items.Add(new CompletionItem("Pick a date as Unix time…", PickUnix, CompletionKind.Picker, "calendar → seconds", 100) { Description = "Choose a date and insert it as a Unix timestamp" });
+            items.Add(new CompletionItem("extract(epoch from now())::bigint", "extract(epoch from now())::bigint", CompletionKind.Value, "now, Unix seconds", 90));
+        }
+        return items;
+    }
+
+    /// <summary>Integer columns that probably hold Unix time (created_at, ts, epoch, expires…), not ids or counts.</summary>
+    public static bool LooksLikeTime(string column) =>
+        System.Text.RegularExpressions.Regex.IsMatch(column, @"(^|_)(ts|time|timestamp|epoch|date|at|on|created|updated|modified|expires?|start|end)(_|$)|time|epoch|stamp",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     public static CompletionResult Complete(string text, int caret, SchemaCache? cache, bool uppercaseKeywords = true)
     {
@@ -102,6 +199,9 @@ public static class CompletionEngine
 
         var last = LastKeyword(tokens);
         var lastTok = tokens.Count > 0 ? tokens[^1] : default;
+
+        // created_at = |  → now(), intervals, a calendar, Unix time conversion
+        if (ValueContextAt(text, caret, cache) is { } valueCtx) items.AddRange(ValueSuggestions(valueCtx));
 
         if (cache != null && lastTok.Kind == TokenKind.Operator && lastTok.Text == "::")
         {

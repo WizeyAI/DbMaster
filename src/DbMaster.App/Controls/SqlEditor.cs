@@ -29,6 +29,10 @@ public sealed class SqlEditor : UserControl
     private RegistryOptions? _registry;
     private ThemeVariant? _themeApplied;
     private CompletionWindow? _completion;
+    private readonly Avalonia.Controls.Primitives.Popup _picker;
+
+    /// <summary>The date / Unix time picker currently open (for tests).</summary>
+    public Data.ValueHelperPanel? PickerPanel { get; private set; }
     private readonly MarkerRenderer _markers;
     private readonly StatementRenderer _statement;
     private string _lastText = "";
@@ -73,7 +77,12 @@ public sealed class SqlEditor : UserControl
         _editor.TextArea.Caret.PositionChanged += (_, _) => { _statement.Update(); CaretMoved?.Invoke(this, EventArgs.Empty); };
         _editor.Document.TextChanged += (_, _) => { _markers.Clear(); TextChanged?.Invoke(this, EventArgs.Empty); };
         _editor.AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        Content = _editor;
+        _picker = new Avalonia.Controls.Primitives.Popup
+        {
+            PlacementTarget = _editor.TextArea.TextView, Placement = PlacementMode.Bottom, IsLightDismissEnabled = true,
+        };
+        _picker.Closed += (_, _) => { _picker.Child = null; PickerPanel = null; };
+        Content = new Panel { Children = { _editor, _picker } };
         ActualThemeVariantChanged += (_, _) => ApplyTheme();
         AttachedToVisualTree += (_, _) => { ApplyTheme(); ApplySettings(); AppServices.SettingsChanged += ApplySettings; };
         DetachedFromVisualTree += (_, _) => AppServices.SettingsChanged -= ApplySettings;
@@ -379,11 +388,46 @@ public sealed class SqlEditor : UserControl
             while (s > 0 && (char.IsLetterOrDigit(doc.GetCharAt(s - 1)) || doc.GetCharAt(s - 1) == '_')) s--;
             if (c - s >= 2 && !InStringOrComment(c)) ShowCompletion(false);
         }
+        else if (ch is ' ' or '=' or '<' or '>' && !InStringOrComment(_editor.CaretOffset)
+                 && CompletionEngine.ValueContextAt(Text, _editor.CaretOffset, SchemaProvider?.Invoke()) is { } vc && CompletionEngine.ValueSuggestions(vc).Count > 0)
+        {
+            ShowCompletion(false); // created_at = |  → dates, intervals and the calendar
+        }
         else if (ch == ' ' && _editor.CaretOffset >= 5)
         {
             var before = _editor.Document.GetText(Math.Max(0, _editor.CaretOffset - 6), Math.Min(6, _editor.CaretOffset)).TrimEnd().ToUpperInvariant();
             if (before.EndsWith("FROM") || before.EndsWith("JOIN") || before.EndsWith("INTO") || before.EndsWith("UPDATE")) ShowCompletion(false);
         }
+    }
+
+    /// <summary>
+    /// Calendar / Unix time picker for the column compared at the caret (<c>created_at = |</c>). Inserts a quoted
+    /// date/time literal, or a number for integer Unix-time columns.
+    /// </summary>
+    public void OpenPicker(bool unixFirst)
+    {
+        var ctx = CompletionEngine.ValueContextAt(Text, _editor.CaretOffset, SchemaProvider?.Invoke());
+        if (ctx == null) return;
+        var col = new Data.GridColumn { Name = ctx.Column, TypeName = ctx.Type };
+        var panel = new Data.ValueHelperPanel(col, null, canApply: true, showNull: false);
+        bool integer = panel.Kind == Data.ValueHelperPanel.HelperKind.UnixInteger;
+        int at = _editor.CaretOffset;
+        panel.Applied += v =>
+        {
+            _picker.IsOpen = false;
+            if (v == null) return;
+            var insert = integer ? v : Ident.Literal(v);
+            _editor.Document.Insert(Math.Min(at, _editor.Document.TextLength), insert);
+            _editor.CaretOffset = Math.Min(at + insert.Length, _editor.Document.TextLength);
+            FocusEditor();
+        };
+        var caret = _editor.TextArea.Caret.CalculateCaretRectangle();
+        var scroll = _editor.TextArea.TextView.ScrollOffset;
+        _picker.PlacementRect = new Rect(caret.X - scroll.X, caret.Y - scroll.Y, Math.Max(1, caret.Width), caret.Height);
+        _picker.Child = panel;
+        PickerPanel = panel;
+        _picker.IsOpen = true;
+        if (unixFirst) panel.FocusUnix();
     }
 
     private bool InStringOrComment(int caret)
@@ -433,7 +477,7 @@ public sealed class SqlEditor : UserControl
             MaxHeight = 320,
         };
         var list = w.CompletionList.CompletionData;
-        foreach (var i in items) list.Add(new SqlCompletionData(i));
+        foreach (var i in items) list.Add(new SqlCompletionData(i, OpenPicker));
         w.CompletionList.IsFiltering = true;
         w.Closed += (_, _) => _completion = null;
         _completion = w;
@@ -442,7 +486,7 @@ public sealed class SqlEditor : UserControl
         else w.CompletionList.SelectedItem = list.FirstOrDefault();
     }
 
-    private sealed class SqlCompletionData(CompletionItem item) : ICompletionData
+    private sealed class SqlCompletionData(CompletionItem item, Action<bool> openPicker) : ICompletionData
     {
         public IImage? Image => null;
         public string Text => item.Label;
@@ -459,7 +503,8 @@ public sealed class SqlEditor : UserControl
                         CompletionKind.Column => MaterialIconKind.TableColumn, CompletionKind.Function => MaterialIconKind.FunctionVariant,
                         CompletionKind.Schema => MaterialIconKind.FolderTable, CompletionKind.Join => MaterialIconKind.SetMerge,
                         CompletionKind.Alias => MaterialIconKind.Tag, CompletionKind.Type => MaterialIconKind.Shape,
-                        CompletionKind.Snippet => MaterialIconKind.CodeTags, _ => MaterialIconKind.Key,
+                        CompletionKind.Snippet => MaterialIconKind.CodeTags, CompletionKind.Picker => MaterialIconKind.CalendarRange,
+                        CompletionKind.Value => MaterialIconKind.ProgressClock, _ => MaterialIconKind.Key,
                     },
                     Width = 14, Height = 14, Margin = new Thickness(0, 0, 6, 0),
                     Foreground = item.Kind switch
@@ -486,6 +531,13 @@ public sealed class SqlEditor : UserControl
 
         public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs)
         {
+            if (item.InsertText is CompletionEngine.PickDate or CompletionEngine.PickUnix)
+            {
+                // remove what was typed, then open the calendar at the caret
+                textArea.Document.Replace(completionSegment, "");
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => openPicker(item.InsertText == CompletionEngine.PickUnix));
+                return;
+            }
             textArea.Document.Replace(completionSegment, item.InsertText);
         }
     }

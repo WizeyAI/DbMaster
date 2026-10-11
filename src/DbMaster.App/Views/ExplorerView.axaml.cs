@@ -7,7 +7,18 @@ namespace DbMaster.App.Views;
 
 public partial class ExplorerView : UserControl
 {
-    public ExplorerView() => InitializeComponent();
+    public ExplorerView()
+    {
+        InitializeComponent();
+        // The Windows 11 list item template handles the right button itself, so ContextRequested no longer
+        // arrives for a mouse right-click; open the menu on release, including already-handled events.
+        Tree.AddHandler(PointerReleasedEvent, (_, e) =>
+        {
+            if (e.InitialPressMouseButton != MouseButton.Right) return;
+            OpenMenu(e.Source as Control);
+            e.Handled = true;
+        }, RoutingStrategies.Bubble, handledEventsToo: true);
+    }
 
     private ExplorerViewModel? Vm => DataContext as ExplorerViewModel;
 
@@ -72,17 +83,29 @@ public partial class ExplorerView : UserControl
         else Vm?.LoadConnections();
     }
 
+    // keyboard (menu key / Shift+F10)
     private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
     {
+        if (OpenMenu(e.Source as Control)) e.Handled = true;
+    }
+
+    private DateTime _lastMenu;
+
+    /// <summary>The menu opened most recently (for tests).</summary>
+    public ContextMenu? LastMenu { get; private set; }
+
+    private bool OpenMenu(Control? source)
+    {
         var vm = Vm;
-        if (vm == null) return;
-        var source = e.Source as Control;
+        if (vm == null || (DateTime.UtcNow - _lastMenu).TotalMilliseconds < 300) return false;
         var node = source?.DataContext as ExplorerNode ?? vm.Selected;
-        if (node == null) return;
+        if (node == null) return false;
         vm.Selected = node;
         var menu = MenuBuilder.Build(ExplorerActions.Build(node, vm.Main));
-        if (menu.Items.Count == 0) return;
+        if (menu.Items.Count == 0) return false;
+        _lastMenu = DateTime.UtcNow;
+        LastMenu = menu;
         menu.Open(source ?? Tree);
-        e.Handled = true;
+        return true;
     }
 }

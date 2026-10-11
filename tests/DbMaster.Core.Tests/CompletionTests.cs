@@ -61,6 +61,33 @@ public class CompletionTests(TestDb db) : IClassFixture<TestDb>, IAsyncLifetime
     }
 
     [Fact]
+    public void Suggests_Date_Values_After_Comparing_A_Date_Column()
+    {
+        db.RequireServer();
+        var r = At("select * from shop.customers c where c.created_at >= |");
+        Assert.Equal(CompletionKind.Picker, r.Items[0].Kind);
+        Assert.Equal(CompletionEngine.PickDate, r.Items[0].InsertText);
+        Assert.Contains(r.Items, i => i.Label == "now()");
+        Assert.Contains(r.Items, i => i.Label == "now() - interval '7 days'");
+        Assert.Contains(r.Items, i => i.Kind == CompletionKind.Column); // the usual items are still there
+
+        r = At("select * from shop.customers where created_at between | ");
+        Assert.Equal(CompletionKind.Picker, r.Items[0].Kind);
+        r = At("select * from shop.customers where created_at between now() - interval '1 day' and |");
+        Assert.Equal(CompletionKind.Picker, r.Items[0].Kind);
+        r = At("select * from shop.customers where created_at = no|");
+        Assert.Equal("now()", r.Items[0].Label);
+
+        // ids are integers but not times: no date helpers
+        r = At("select * from shop.customers where id = |");
+        Assert.DoesNotContain(r.Items, i => i.Kind == CompletionKind.Picker);
+        Assert.True(CompletionEngine.LooksLikeTime("created_ts"));
+        Assert.True(CompletionEngine.LooksLikeTime("open_time"));
+        Assert.False(CompletionEngine.LooksLikeTime("customer_id"));
+        Assert.False(CompletionEngine.LooksLikeTime("total"));
+    }
+
+    [Fact]
     public void Suggests_Tables_After_From()
     {
         db.RequireServer();

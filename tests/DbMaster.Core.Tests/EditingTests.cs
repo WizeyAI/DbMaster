@@ -192,4 +192,31 @@ public class EditingTests(TestDb db) : IClassFixture<TestDb>
         Assert.False(r.Success);
         Assert.False(await db.ScalarAsync<bool>("select to_regclass('rb1') is not null"));
     }
+    [Fact]
+    public async Task Insert_Into_Generated_Always_Identity()
+    {
+        db.RequireServer();
+        await db.ExecAsync("create schema if not exists ed_s; create table ed_s.\"New Table\" (id bigint generated always as identity primary key, name text, created_at timestamptz default now())");
+        var cols = new[] { new EditColumn("id", "bigint", false, true), new EditColumn("name", "text"), new EditColumn("created_at", "timestamp with time zone") };
+        var key = new RowIdentity(new[] { "id" }, false);
+        RowChange Row(string? id, string name)
+        {
+            var r = new RowChange { Kind = ChangeKind.Insert };
+            r.Values["id"] = id ?? ChangeSet.Default;
+            r.Values["name"] = name;
+            r.Values["created_at"] = ChangeSet.Default;
+            return r;
+        }
+        // a typed id overrides the identity; a defaulted one does not, and must not collide afterwards
+        var stmts = ChangeSet.BuildStatements("ed_s.\"New Table\"", cols, key, new[] { Row(null, "auto"), Row("5", "typed"), Row(null, "after") });
+        Assert.DoesNotContain("OVERRIDING", stmts[0]);
+        Assert.Contains("OVERRIDING SYSTEM VALUE", stmts[1]);
+        Assert.DoesNotContain("\"id\"", stmts[2].Split('\n')[0]);
+        await using var c = await db.Server.OpenConnectionAsync(db.Database);
+        var r = await ChangeSet.ApplyAsync(c, stmts);
+        Assert.True(r.Success, r.Error);
+        Assert.Equal(new[] { "1", "5", "6" }, r.Returned.Select(x => x![0]));
+        Assert.Equal("typed", r.Returned[1]![1]);
+        Assert.NotNull(r.Returned[1]![2]); // default created_at came back too
+    }
 }

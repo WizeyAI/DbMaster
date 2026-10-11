@@ -38,7 +38,7 @@
       <!-- DATA -->
       <DockPanel IsVisible="{Binding SelectedTab, Converter={x:Static vm:TabConverters.Is0}}">
         <Border DockPanel.Dock="Top" Classes="toolbar">
-          <Grid ColumnDefinitions="Auto,*,Auto">
+          <Grid x:Name="DataToolbar" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
             <StackPanel Orientation="Horizontal" Spacing="2" x:Name="DataToolbarLeft">
               <Button Classes="tool" Command="{Binding LoadCommand}" ToolTip.Tip="Refresh (F5)"><c:AppIcon Kind="Refresh" /></Button>
               <Button Classes="tool" Command="{Binding CancelCommand}" IsVisible="{Binding IsLoading}" ToolTip.Tip="Cancel"><c:AppIcon Kind="StopCircleOutline" Foreground="{DynamicResource Danger}" /></Button>
@@ -54,11 +54,14 @@
                 <StackPanel Orientation="Horizontal" Spacing="4"><c:AppIcon Kind="LockOutline" Width="12" Height="12" /><TextBlock Text="read-only" FontSize="11" Classes="dim" /></StackPanel>
               </Border>
             </StackPanel>
-            <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto,Auto" Margin="4,0">
-              <TextBlock Text="WHERE" Classes="faint" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0" />
-              <TextBox Grid.Column="1" Classes="search mono" Text="{Binding WhereText}" PlaceholderText="e.g. status = 'paid' AND total > 100   (Enter to apply)" KeyDown="OnWhereKeyDown" FontSize="12.5" />
-              <TextBlock Grid.Column="2" Text="ORDER BY" Classes="faint" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,6,0" />
-              <TextBox Grid.Column="3" Classes="search mono" Width="200" Text="{Binding OrderText}" PlaceholderText="click headers" KeyDown="OnWhereKeyDown" FontSize="12.5" />
+            <!-- labels sit inside the boxes so nothing overlaps when the window is narrow -->
+            <Grid x:Name="FilterBar" Grid.Column="1" ColumnDefinitions="2*,8,*" Margin="4,0">
+              <TextBox Classes="search mono" MinWidth="60" Text="{Binding WhereText}" PlaceholderText="status = 'paid' AND total > 100   (Enter)" KeyDown="OnWhereKeyDown" FontSize="12.5">
+                <TextBox.InnerLeftContent><TextBlock Text="WHERE" Classes="faint" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,2,0" /></TextBox.InnerLeftContent>
+              </TextBox>
+              <TextBox Grid.Column="2" Classes="search mono" MinWidth="60" MaxWidth="260" Text="{Binding OrderText}" PlaceholderText="click headers" KeyDown="OnWhereKeyDown" FontSize="12.5">
+                <TextBox.InnerLeftContent><TextBlock Text="ORDER BY" Classes="faint" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,2,0" /></TextBox.InnerLeftContent>
+              </TextBox>
             </Grid>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
               <Button Classes="tool" Command="{Binding ClearFilterCommand}" ToolTip.Tip="Clear filter and sort"><c:AppIcon Kind="FilterRemoveOutline" /></Button>

@@ -23,6 +23,12 @@ Built with C# / .NET 10, Avalonia 12 and Npgsql. The interface follows Windows 1
   - Partition management and foreign data (servers, user mappings, IMPORT FOREIGN SCHEMA).
   - Partitions: a partitioned table shows "partitioned" in the explorer. Expanding it lists its partitions first, and sub-partitioned partitions expand the same way. The table's Structure › Partitions tab shows the whole tree with bounds, sub-partition keys, rows and sizes.
 - **Autocomplete (Ctrl+Space):** tables, views, columns, functions, types, aliases and join conditions from your database. Objects are cached in memory, so the list opens instantly. Every minute the app checks for changes made elsewhere with one small catalog query, and reloads in the background only when something changed. You can change the interval in Settings › SQL editor.
+- **Value helpers when editing (F4, Alt+Down, the button in the cell editor, or right-click › Value helper):**
+  - Dates and timestamps: a calendar, time and UTC offset, Now / Today, and Unix time conversion (paste seconds or milliseconds).
+  - Integer columns: Unix time ↔ date.
+  - Booleans: true / false. UUIDs: generate. JSON: format or minify.
+  - Any of them can set NULL.
+- **Date help in SQL:** after `created_at =`, `>=` or `BETWEEN`, completion offers "Pick date and time…" (a calendar that inserts a literal), "From Unix time…", `now()`, `current_date`, and ranges like `now() - interval '7 days'`. Integer columns that look like Unix time (`created_ts`, `epoch`…) get "Pick a date as Unix time…".
 - **Copy from the grid:** Ctrl+click column headers to pick columns that are not next to each other. Ctrl+click a cell instead to keep only the selected rows. Then right-click › Copy with headers, or press Ctrl+Shift+C. Copy as CSV, Markdown, HTML, JSON or INSERT works the same way.
 - **Split editor:** show two tabs side by side or stacked, move tabs between panes, and keep the layout across restarts.
 - **Make it yours:** light, dark or follow Windows; Windows accent colour or your own; Mica on or off; compact density; tabs that scroll (slim bar below them) or wrap onto rows; editor and grid fonts; NULL display; safety prompts; remappable shortcuts. Every setting applies immediately.

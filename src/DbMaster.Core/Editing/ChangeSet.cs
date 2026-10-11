@@ -62,10 +62,14 @@ public static class ChangeSet
             {
                 case ChangeKind.Insert:
                 {
-                    var set = c.Values.Where(kv => cols.ContainsKey(kv.Key) && !cols[kv.Key].IsGenerated && !(cols[kv.Key].IsIdentityAlways && kv.Value == null)).ToList();
-                    list.Add(set.Count == 0
-                        ? $"INSERT INTO {qualifiedTable} DEFAULT VALUES{ret}"
-                        : $"INSERT INTO {qualifiedTable} ({string.Join(", ", set.Select(kv => Ident.Quote(kv.Key)))})\nVALUES ({string.Join(", ", set.Select(kv => Literal(kv.Value, cols[kv.Key].Type)))}){ret}");
+                    var set = c.Values.Where(kv => cols.ContainsKey(kv.Key) && !cols[kv.Key].IsGenerated
+                                                   && !(cols[kv.Key].IsIdentityAlways && (kv.Value == null || kv.Value == Default))).ToList();
+                    if (set.Count == 0) { list.Add($"INSERT INTO {qualifiedTable} DEFAULT VALUES{ret}"); break; }
+                    var insert = $"INSERT INTO {qualifiedTable} ({string.Join(", ", set.Select(kv => Ident.Quote(kv.Key)))})";
+                    var values = $"VALUES ({string.Join(", ", set.Select(kv => Literal(kv.Value, cols[kv.Key].Type)))})";
+                    var overridden = set.Where(kv => cols[kv.Key].IsIdentityAlways).Select(kv => kv.Key).ToList();
+                    if (overridden.Count == 0) { list.Add($"{insert}\n{values}{ret}"); break; }
+                    list.Add(OverridingInsert(qualifiedTable, insert, values, overridden, id.UseCtid, returning));
                     break;
                 }
                 case ChangeKind.Update:
@@ -81,6 +85,23 @@ public static class ChangeSet
             }
         }
         return list;
+    }
+
+    /// <summary>
+    /// A value typed into a GENERATED ALWAYS identity column needs OVERRIDING SYSTEM VALUE. The identity
+    /// sequence does not see such values, so the same statement moves it past the inserted value; otherwise the
+    /// next row that takes the default would collide with it.
+    /// </summary>
+    private static string OverridingInsert(string table, string insert, string values, List<string> identityColumns, bool ctid, bool returning)
+    {
+        var bumps = identityColumns.Select((col, i) =>
+            $"bump{i} AS (SELECT setval(s.seq, ins.{Ident.Quote(col)}::bigint) FROM ins, (SELECT pg_get_serial_sequence({Ident.Literal(table)}, {Ident.Literal(col)})::regclass AS seq) s\n" +
+            $"  WHERE ins.{Ident.Quote(col)}::bigint > coalesce(pg_sequence_last_value(s.seq), 0))");
+        // the bump CTEs must be read by the main query (an unread or join-removed CTE never runs)
+        var joins = string.Concat(identityColumns.Select((_, i) => $", (SELECT count(*) AS n FROM bump{i}) b{i}"));
+        var used = string.Join(" AND ", identityColumns.Select((_, i) => $"b{i}.n >= 0"));
+        return $"WITH ins AS (\n{insert} OVERRIDING SYSTEM VALUE\n{values}\nRETURNING {(ctid ? "ctid, *" : "*")}),\n{string.Join(",\n", bumps)}\n" +
+               $"SELECT {(returning ? "ins.*" : "1")} FROM ins{joins} WHERE {used}";
     }
 
     public static string Preview(IEnumerable<string> statements)

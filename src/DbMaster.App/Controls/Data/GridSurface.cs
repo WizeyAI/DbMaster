@@ -7,6 +7,7 @@ using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using DbMaster.Core.Transfer;
+using DbMaster.App.Controls;
 
 namespace DbMaster.App.Controls.Data;
 
@@ -616,6 +617,7 @@ public sealed class GridSurface : Control
         int page = Math.Max(1, (int)((Bounds.Height - HeaderHeight) / RowHeight) - 1);
         int r = Math.Max(0, _focusRow), c = Math.Max(0, _focusCol);
 
+        if (e.Key == Key.Down && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { ShowValueHelper(); e.Handled = true; return; }
         switch (e.Key)
         {
             case Key.Up: r = ctrl ? 0 : r - 1; break;
@@ -628,6 +630,10 @@ public sealed class GridSurface : Control
             case Key.End: if (ctrl) r = rows - 1; c = cols - 1; break;
             case Key.Tab: c = shift ? c - 1 : c + 1; shift = false; break;
             case Key.A when ctrl: SelectAllCells(); e.Handled = true; return;
+            case Key.F4:
+                ShowValueHelper();
+                e.Handled = true;
+                return;
             case Key.C when ctrl:
                 _ = _host.CopyAsync(TextFormat.Tsv, headers: shift, wholeRows: _wholeRowSelect);
                 e.Handled = true;
@@ -778,6 +784,8 @@ public sealed class GridSurface : Control
         }));
         menu.Items.Add(copyAs);
         menu.Items.Add(new Separator());
+        if (c >= 0 && r >= 0 && ValueHelperPanel.KindFor(src.Columns[c]) != ValueHelperPanel.HelperKind.None)
+            menu.Items.Add(Item(ValueHelperPanel.KindFor(src.Columns[c]) is ValueHelperPanel.HelperKind.UnixInteger ? "Unix time helper…" : "Value helper…", ShowValueHelper, "F4"));
         menu.Items.Add(Item("Select all", SelectAllCells, "Ctrl+A"));
         menu.Items.Add(Item("Auto-size columns", () => { AutoSize(true); _host.UpdateScroll(); InvalidateVisual(); }));
         if (c >= 0)
@@ -811,6 +819,19 @@ public sealed class GridSurface : Control
             AcceptsReturn = multiline,
             VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
         };
+        if (ValueHelperPanel.KindFor(src.Columns[_editCol]) != ValueHelperPanel.HelperKind.None)
+        {
+            var helper = new Button
+            {
+                Content = new AppIcon { Kind = ValueHelperPanel.KindFor(src.Columns[_editCol]) is ValueHelperPanel.HelperKind.Temporal or ValueHelperPanel.HelperKind.UnixInteger
+                    ? Material.Icons.MaterialIconKind.CalendarRange : Material.Icons.MaterialIconKind.AutoFix, Width = 14, Height = 14 },
+                Focusable = false, Padding = new Thickness(4, 0), Margin = new Thickness(0), MinHeight = 0, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
+            };
+            ToolTip.SetTip(helper, "Value helper (F4)");
+            helper.Click += (_, _) => ShowValueHelper();
+            _editor.InnerRightContent = helper;
+        }
         _editor.KeyDown += EditorKeyDown;
         _editor.LostFocus += (_, _) => { if (_editor != null) CommitEdit(); };
         VisualChildren.Add(_editor);
@@ -826,6 +847,11 @@ public sealed class GridSurface : Control
     {
         switch (e.Key)
         {
+            case Key.F4:
+            case Key.Down when e.KeyModifiers.HasFlag(KeyModifiers.Alt):
+                ShowValueHelper();
+                e.Handled = true;
+                break;
             case Key.Escape:
                 CancelEdit();
                 e.Handled = true;
@@ -865,7 +891,56 @@ public sealed class GridSurface : Control
     protected override Size ArrangeOverride(Size finalSize)
     {
         if (_editor?.Tag is Rect r) _editor.Arrange(r);
+        if (_anchor?.Tag is Rect ar) _anchor.Arrange(ar);
         return finalSize;
+    }
+
+    // ------------------------------------------------------------------ value helper
+
+    private Border? _anchor;
+
+    /// <summary>The helper panel currently shown (for tests).</summary>
+    public ValueHelperPanel? OpenHelper { get; private set; }
+
+    /// <summary>Calendar / Unix time / true-false / UUID / JSON helper for the focused cell (F4, Alt+Down).</summary>
+    public void ShowValueHelper()
+    {
+        var src = Src;
+        if (src == null || _focusRow < 0 || _focusCol < 0 || _focusRow >= src.RowCount) return;
+        var col = src.Columns[_focusCol];
+        if (ValueHelperPanel.KindFor(col) == ValueHelperPanel.HelperKind.None) return;
+        int row = _focusRow, c = _focusCol;
+        string? current = src.GetCell(row, c);
+        if (_editor != null) { current = _editor.Text; CancelEdit(); }
+        if (current == Core.Editing.ChangeSet.Default) current = null;
+        bool canApply = !src.IsReadOnly && !col.IsReadOnly && src.GetRowState(row) != CellState.Deleted;
+
+        // a transparent anchor over the cell positions the flyout under it
+        if (_anchor != null) { VisualChildren.Remove(_anchor); LogicalChildren.Remove(_anchor); }
+        int frozen = _host.FrozenColumns;
+        double x = c < frozen ? GutterWidth + _x[c] : GutterWidth - _h + _x[c];
+        double y = HeaderHeight + row * RowHeight - _v;
+        _anchor = new Border { Background = Brushes.Transparent, IsHitTestVisible = false, Tag = new Rect(x, y, _x[c + 1] - _x[c], RowHeight) };
+        VisualChildren.Add(_anchor);
+        LogicalChildren.Add(_anchor);
+        InvalidateArrange();
+
+        var panel = new ValueHelperPanel(col, current, canApply);
+        var fly = new Flyout { Content = panel, Placement = PlacementMode.BottomEdgeAlignedLeft, ShowMode = FlyoutShowMode.Standard };
+        panel.Applied += v =>
+        {
+            if (canApply && src.SetCell(row, c, v)) _host.RaiseEditCommitted(row, c);
+            fly.Hide();
+            InvalidateVisual();
+        };
+        fly.Closed += (_, _) =>
+        {
+            OpenHelper = null;
+            if (_anchor != null) { VisualChildren.Remove(_anchor); LogicalChildren.Remove(_anchor); _anchor = null; }
+            Focus();
+        };
+        OpenHelper = panel;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => fly.ShowAt(_anchor ?? (Control)this), Avalonia.Threading.DispatcherPriority.Loaded);
     }
 
     public void CommitEdit()

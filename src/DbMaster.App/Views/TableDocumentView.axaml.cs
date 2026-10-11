@@ -13,6 +13,9 @@ public partial class TableDocumentView : UserControl
     public TableDocumentView()
     {
         InitializeComponent();
+        // WHERE / ORDER BY move to their own line when the window is too narrow to fit them beside the buttons
+        DataToolbar.SizeChanged += (_, _) => LayoutFilterBar();
+        DataToolbar.LayoutUpdated += (_, _) => LayoutFilterBar();
         Grid.HeaderClicked += (_, e) =>
         {
             var vm = Vm;
@@ -31,6 +34,21 @@ public partial class TableDocumentView : UserControl
             else if (ctrl && e.Key == Key.D0 && Vm?.CanEdit == true && !Grid.IsEditing) { OnSetNull(null, new RoutedEventArgs()); e.Handled = true; }
             else if (ctrl && e.Key == Key.Z && Vm?.CanEdit == true && !Grid.IsEditing && Grid.CurrentRow >= 0) { Vm.RevertRow(Grid.CurrentRow); e.Handled = true; }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    private void LayoutFilterBar()
+    {
+        var left = DataToolbar.Children[0].DesiredSize.Width;
+        var right = DataToolbar.Children.OfType<Control>().Last().DesiredSize.Width;
+        bool wrap = DataToolbar.Bounds.Width - left - right < 380;
+        // the spanning row would otherwise take the (overflowing) width of all three columns
+        var width = wrap ? Math.Max(200, DataToolbar.Bounds.Width - 8) : double.NaN;
+        if (!width.Equals(FilterBar.Width)) { FilterBar.Width = width; FilterBar.HorizontalAlignment = wrap ? Avalonia.Layout.HorizontalAlignment.Left : Avalonia.Layout.HorizontalAlignment.Stretch; }
+        if (wrap == (Avalonia.Controls.Grid.GetRow(FilterBar) == 1)) return;
+        Avalonia.Controls.Grid.SetRow(FilterBar, wrap ? 1 : 0);
+        Avalonia.Controls.Grid.SetColumn(FilterBar, wrap ? 0 : 1);
+        Avalonia.Controls.Grid.SetColumnSpan(FilterBar, wrap ? 3 : 1);
+        FilterBar.Margin = wrap ? new Avalonia.Thickness(4, 4, 4, 2) : new Avalonia.Thickness(4, 0);
     }
 
     protected override void OnDataContextChanged(EventArgs e)

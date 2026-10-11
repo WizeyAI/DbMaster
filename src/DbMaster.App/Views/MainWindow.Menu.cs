@@ -120,15 +120,14 @@ public partial class MainWindow
         }
         MainMenu.Items.Add(Top("_View",
             Check("_Explorer", vm.IsExplorerVisible, () => vm.ToggleExplorerCommand.Execute(null), Gesture("explorer")),
-            Item("Query _history", MaterialIconKind.History, vm.OpenHistoryCommand, Gesture("history")),
+            Item("_History", MaterialIconKind.History, vm.OpenHistoryCommand, Gesture("history")),
             new Separator(),
             Item("Split _right", MaterialIconKind.ViewSplitVertical, vm.SplitRightCommand, Gesture("split")),
             Item("Split _down", MaterialIconKind.ViewSplitHorizontal, vm.SplitDownwardCommand, Gesture("splitDown")),
             Item("_Close split", null, () => vm.Unsplit(), null, () => vm.IsSplit),
-            Item("_Focus other pane", null, vm.FocusOtherPaneCommand, Gesture("focusPane")),
+            Item("Other _pane", null, vm.FocusOtherPaneCommand, Gesture("focusPane")),
             new Separator(),
-            Check("_Wrap tabs onto more rows", AppServices.Settings.WrapTabs, () => { AppServices.Settings.WrapTabs = !AppServices.Settings.WrapTabs; AppServices.ApplySettings(); }),
-            Check("_Mica background (Windows 11)", AppServices.Settings.UseMica, () => { AppServices.Settings.UseMica = !AppServices.Settings.UseMica; AppServices.ApplySettings(); }),
+            Check("_Wrap tabs", AppServices.Settings.WrapTabs, () => { AppServices.Settings.WrapTabs = !AppServices.Settings.WrapTabs; AppServices.ApplySettings(); }),
             theme));
 
         MainMenu.Items.Add(Top("_Query",

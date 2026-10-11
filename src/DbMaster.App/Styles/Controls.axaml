@@ -241,11 +241,10 @@
     <Setter Property="MinHeight" Value="0" />
   </Style>
   <Style Selector="TextBox.search">
-    <Setter Property="Background" Value="{DynamicResource Bg2}" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="MinHeight" Value="28" />
-    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
   <!-- Document tabs: Windows 11 TabView look. Tabs sit on the chrome; the shown tab is filled with the
