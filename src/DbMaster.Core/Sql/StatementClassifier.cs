@@ -23,22 +23,40 @@ public static partial class StatementClassifier
         var verb = m.Success ? m.Groups[1].Value.ToUpperInvariant() : "";
         var second = m.Success && m.Groups[2].Success ? m.Groups[2].Value.ToUpperInvariant() : "";
 
+        // EXPLAIN ANALYZE runs the statement: classify what is explained.
+        if (verb == "EXPLAIN")
+        {
+            var em = Regex.Match(body, @"^\s*EXPLAIN\s*(\((?<opts>[^)]*)\))?\s*(?<kw>(?:(?:ANALYZE|ANALYSE|VERBOSE)\s+)*)(?<rest>.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+            if (em.Success)
+            {
+                bool analyze = Regex.IsMatch(em.Groups["opts"].Value + " " + em.Groups["kw"].Value, @"\bANALY[SZ]E\b(?!\s*(false|off|0)\b)", RegexOptions.IgnoreCase);
+                var inner = Classify(em.Groups["rest"].Value);
+                if (analyze && inner.Kind is StatementKind.Dml or StatementKind.Ddl)
+                    return inner with { Verb = "EXPLAIN ANALYZE " + inner.Verb, Tx = TxEffect.None };
+            }
+            return new(StatementKind.Query, verb, TxEffect.None, false, null);
+        }
+
         // WITH ... can wrap any DML; find the main verb after the CTE list roughly.
         if (verb == "WITH")
         {
             var mm = Regex.Match(body, @"\)\s*(SELECT|INSERT|UPDATE|DELETE|MERGE)\b", RegexOptions.IgnoreCase | RegexOptions.RightToLeft);
             verb = mm.Success ? mm.Groups[1].Value.ToUpperInvariant() : "SELECT";
+            // a data-modifying CTE (WITH d AS (DELETE ... RETURNING *) SELECT ...) still writes
+            if (verb == "SELECT" && Regex.IsMatch(body, @"\(\s*(INSERT\s+INTO|UPDATE\s+\S+\s+SET|DELETE\s+FROM|MERGE\s+INTO)\b", RegexOptions.IgnoreCase))
+                return new(StatementKind.Dml, "WITH", TxEffect.None, false, null);
         }
 
         switch (verb)
         {
-            case "SELECT": case "VALUES": case "TABLE": case "SHOW": case "EXPLAIN": case "FETCH":
+            case "SELECT": case "VALUES": case "TABLE": case "SHOW": case "FETCH":
                 return new(StatementKind.Query, verb, TxEffect.None, false, null);
             case "INSERT": case "COPY": case "MERGE":
                 return new(StatementKind.Dml, verb, TxEffect.None, false, null);
             case "UPDATE": case "DELETE":
             {
-                bool noWhere = !WhereWord().IsMatch(body);
+                // WHERE counts only at the top level: a subquery's WHERE does not restrict the rows changed
+                bool noWhere = !WhereWord().IsMatch(TopLevel(body));
                 return new(StatementKind.Dml, verb, TxEffect.None, noWhere, noWhere ? $"{verb} without WHERE affects every row." : null);
             }
             case "BEGIN":
@@ -46,10 +64,14 @@ public static partial class StatementClassifier
             case "START":
                 return new(StatementKind.Transaction, verb, second == "TRANSACTION" ? TxEffect.Begin : TxEffect.None, false, null);
             case "COMMIT": case "END":
-                return new(StatementKind.Transaction, verb, TxEffect.Commit, false, null);
+                // COMMIT PREPARED leaves the current transaction alone; COMMIT AND CHAIN starts a new one at once
+                return new(StatementKind.Transaction, verb, second == "PREPARED" ? TxEffect.None : AndChain(body) ? TxEffect.Begin : TxEffect.Commit, false, null);
             case "ROLLBACK": case "ABORT":
-                return new(StatementKind.Transaction, verb, second == "TO" ? TxEffect.None : TxEffect.Rollback, false, null);
-            case "SAVEPOINT": case "RELEASE": case "PREPARE":
+                return new(StatementKind.Transaction, verb, second is "TO" or "PREPARED" ? TxEffect.None : AndChain(body) ? TxEffect.Begin : TxEffect.Rollback, false, null);
+            case "PREPARE":
+                // PREPARE TRANSACTION ends the current transaction; PREPARE name AS ... is a prepared statement
+                return new(StatementKind.Transaction, verb, second == "TRANSACTION" ? TxEffect.Commit : TxEffect.None, false, null);
+            case "SAVEPOINT": case "RELEASE":
                 return new(StatementKind.Transaction, verb, TxEffect.None, false, null);
             case "DROP":
                 return new(StatementKind.Ddl, verb, TxEffect.None, true, "DROP permanently removes objects" + (Regex.IsMatch(body, @"\bCASCADE\b", RegexOptions.IgnoreCase) ? " and everything that depends on them (CASCADE)." : "."));
@@ -68,9 +90,20 @@ public static partial class StatementClassifier
     public static bool CannotRunInTransaction(string statement)
     {
         var b = SqlSplitter.StripLeadingComments(statement);
-        return Regex.IsMatch(b, @"^\s*(VACUUM|CREATE\s+DATABASE|DROP\s+DATABASE|CREATE\s+TABLESPACE|DROP\s+TABLESPACE|ALTER\s+SYSTEM|REINDEX\s+(SYSTEM|DATABASE)|CREATE\s+(UNIQUE\s+)?INDEX\s+CONCURRENTLY|DROP\s+INDEX\s+CONCURRENTLY|REINDEX\s+.*CONCURRENTLY|CREATE\s+SUBSCRIPTION|DROP\s+SUBSCRIPTION|ALTER\s+TYPE\s+.*ADD\s+VALUE|ALTER\s+DATABASE\s+.*\bSET\s+TABLESPACE)\b",
+        return Regex.IsMatch(b, @"^\s*(VACUUM|CREATE\s+DATABASE|DROP\s+DATABASE|CREATE\s+TABLESPACE|DROP\s+TABLESPACE|ALTER\s+SYSTEM|REINDEX\s+(SYSTEM|DATABASE)|CREATE\s+(UNIQUE\s+)?INDEX\s+CONCURRENTLY|DROP\s+INDEX\s+CONCURRENTLY|REINDEX\s+.*CONCURRENTLY|CREATE\s+SUBSCRIPTION|DROP\s+SUBSCRIPTION|ALTER\s+TYPE\s+.*ADD\s+VALUE|ALTER\s+DATABASE\s+.*\bSET\s+TABLESPACE|DISCARD\s+ALL|ALTER\s+TABLE\s+.*DETACH\s+PARTITION\s+.*CONCURRENTLY)\b",
             RegexOptions.IgnoreCase | RegexOptions.Singleline);
     }
 
-    private static string StripStrings(string s) => Regex.Replace(s, @"'([^']|'')*'|\$(\w*)\$.*?\$\2\$|--[^\n]*", "''", RegexOptions.Singleline);
+    private static bool AndChain(string body) => Regex.IsMatch(body, @"\bAND\s+CHAIN\b", RegexOptions.IgnoreCase) && !Regex.IsMatch(body, @"\bAND\s+NO\s+CHAIN\b", RegexOptions.IgnoreCase);
+
+    /// <summary>Strings, comments and quoted identifiers replaced by placeholders, so keywords inside them do not count.</summary>
+    private static string StripStrings(string s) => Regex.Replace(s, @"'([^']|'')*'|\$(\w*)\$.*?\$\2\$|--[^\n]*|/\*.*?\*/|""([^""]|"""")*""", m => m.Value.StartsWith('"') ? "x" : "''", RegexOptions.Singleline);
+
+    /// <summary>The statement with every parenthesised part removed (subqueries, function arguments).</summary>
+    private static string TopLevel(string s)
+    {
+        string prev;
+        do { prev = s; s = Regex.Replace(s, @"\([^()]*\)", " "); } while (s != prev);
+        return s;
+    }
 }

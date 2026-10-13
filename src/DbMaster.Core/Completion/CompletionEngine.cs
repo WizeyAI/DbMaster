@@ -111,7 +111,8 @@ public static class CompletionEngine
             if (kind == Editing.TemporalKind.Time)
             {
                 items.Add(new CompletionItem("localtime", "localtime", CompletionKind.Value, "time now", 98));
-                items.Add(new CompletionItem($"'{now:HH:mm:ss}'", $"'{now:HH:mm:ss}'", CompletionKind.Value, "this time", 97));
+                var t = "'" + now.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) + "'";
+                items.Add(new CompletionItem(t, t, CompletionKind.Value, "this time", 97));
                 return items;
             }
             items.Add(new CompletionItem("now()", "now()", CompletionKind.Value, "current date and time", 98));
@@ -346,8 +347,8 @@ public static class CompletionEngine
     private static string MakeAlias(string name, List<TableRef> refs)
     {
         var parts = name.Split('_', StringSplitOptions.RemoveEmptyEntries);
-        var a = string.Concat(parts.Select(p => p[0])).ToLowerInvariant();
-        if (a.Length == 0) a = "t";
+        var a = string.Concat(parts.Select(p => p[0]).Where(ch => char.IsLetterOrDigit(ch))).ToLowerInvariant();
+        if (a.Length == 0 || !char.IsLetter(a[0])) a = "t" + a; // "2fa_tokens" -> t2t: an alias cannot start with a digit
         var used = refs.Select(r => r.Handle).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var candidate = a;
         int n = 1;
@@ -467,15 +468,23 @@ public static class CompletionEngine
                         name = SqlLexer.Unquote(tokens[j + 1]);
                         j += 2;
                     }
-                    if (j < tokens.Count && tokens[j].Text == "(") { /* function in FROM */ }
+                    bool isFunction = false;
+                    if (j < tokens.Count && tokens[j].Text == "(" && (t.Is("FROM") || t.Is("JOIN")))
+                    {
+                        // function in FROM: skip its arguments, then WITH ORDINALITY
+                        isFunction = true;
+                        j = SkipParens(tokens, j);
+                        if (j + 1 < tokens.Count && tokens[j].Is("WITH") && tokens[j + 1].Is("ORDINALITY")) j += 2;
+                    }
                     string? alias = null;
                     if (j < tokens.Count && tokens[j].Is("AS")) j++;
                     if (j < tokens.Count && tokens[j].Kind is TokenKind.Word or TokenKind.QuotedIdent && !ClauseEnd.Contains(tokens[j].Text) && !RelationKeywords.Contains(tokens[j].Text))
                     {
                         alias = SqlLexer.Unquote(tokens[j]);
                         j++;
+                        if (j < tokens.Count && tokens[j].Text == "(") j = SkipParens(tokens, j); // column alias list: f(x) AS g(a, b)
                     }
-                    var rel = ctes.Contains(name) ? null : cache?.Find(schema, name);
+                    var rel = isFunction || ctes.Contains(name) ? null : cache?.Find(schema, name);
                     refs.Add(new TableRef(schema, name, alias, rel));
                 }
                 else break;
@@ -484,6 +493,18 @@ public static class CompletionEngine
             }
         }
         return refs;
+    }
+
+    /// <summary>Index just past the ')' matching the '(' at <paramref name="open"/> (or the end of the tokens).</summary>
+    private static int SkipParens(List<SqlToken> tokens, int open)
+    {
+        int depth = 0;
+        for (int j = open; j < tokens.Count; j++)
+        {
+            if (tokens[j].Text == "(") depth++;
+            else if (tokens[j].Text == ")" && --depth == 0) return j + 1;
+        }
+        return tokens.Count;
     }
 
     private static string ReadIdentBackward(string text, int dotPos, int min, out int start)

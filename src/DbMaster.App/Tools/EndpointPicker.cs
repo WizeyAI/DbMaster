@@ -85,7 +85,9 @@ public sealed partial class EndpointVm : ObservableObject
             var want = _pendingDb ?? Database ?? p.Database;
             _pendingDb = null;
             Databases = dbs;
-            Database = dbs.Contains(want) ? want : dbs.FirstOrDefault();
+            var next = dbs.Contains(want) ? want : dbs.FirstOrDefault();
+            if (next == Database) _ = LoadSchemasAsync(); // same name on another server: the setter is a no-op, reload anyway
+            else Database = next;
             Status = null;
         }
         catch (Exception ex) { Status = ex.Message; }
@@ -101,7 +103,9 @@ public sealed partial class EndpointVm : ObservableObject
             var want = _pendingSchema ?? Schema ?? (list.Contains("public") ? "public" : list.FirstOrDefault());
             _pendingSchema = null;
             Schemas = list;
-            Schema = list.Contains(want ?? "") ? want : list.FirstOrDefault();
+            var next = list.Contains(want ?? "") ? want : list.FirstOrDefault();
+            if (next == Schema) { if (_withTables) _ = LoadTablesAsync(); }
+            else Schema = next;
         }
         catch (Exception ex) { Status = ex.Message; }
     }

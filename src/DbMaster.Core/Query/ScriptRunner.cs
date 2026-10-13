@@ -52,12 +52,14 @@ public static class ScriptRunner
                 }
                 var sql = item.Value.Text;
                 res.Statements++;
+                bool copyDataConsumed = false;
                 try
                 {
                     if (SqlStreamReader.IsCopyFromStdin(sql))
                     {
                         await using var w = await conn.BeginTextImportAsync(Sql.SqlSplitter.StripLeadingComments(sql).TrimEnd().TrimEnd(';'), ct);
                         foreach (var line in reader.ReadCopyData()) await w.WriteAsync(line + "\n");
+                        copyDataConsumed = true; // a COPY error surfaces when the writer is disposed, i.e. after the data was read
                     }
                     else
                     {
@@ -71,7 +73,7 @@ public static class ScriptRunner
                     var msg = $"ERROR at statement {res.Statements} (line {item.Value.Line}): {pe.MessageText}";
                     res.Messages.Add(msg);
                     log?.Invoke(msg);
-                    if (SqlStreamReader.IsCopyFromStdin(sql)) foreach (var _ in reader.ReadCopyData()) { } // skip the data block
+                    if (SqlStreamReader.IsCopyFromStdin(sql) && !copyDataConsumed) foreach (var _ in reader.ReadCopyData()) { } // skip the data block
                     if (o.StopOnError || tx != null) break;
                 }
                 if (res.Statements % 50 == 0) progress?.Report(new ScriptProgress(res.Statements, res.Errors, fs.Length == 0 ? 1 : (double)fs.Position / fs.Length, Short(sql)));

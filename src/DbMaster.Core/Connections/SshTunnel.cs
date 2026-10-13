@@ -28,12 +28,21 @@ public sealed class SshTunnel : IDisposable
                     string.IsNullOrEmpty(secret) ? new PrivateKeyFile(ssh.PrivateKeyFile!) : new PrivateKeyFile(ssh.PrivateKeyFile!, secret));
             var info = new Renci.SshNet.ConnectionInfo(ssh.Host, ssh.Port, ssh.User, auth) { Timeout = TimeSpan.FromSeconds(15) };
             var client = new SshClient(info) { KeepAliveInterval = TimeSpan.FromSeconds(30) };
-            client.Connect();
-            ct.ThrowIfCancellationRequested();
-            var port = new ForwardedPortLocal("127.0.0.1", 0, remoteHost, (uint)remotePort);
-            client.AddForwardedPort(port);
-            port.Start();
-            return new SshTunnel(client, port);
+            try
+            {
+                client.Connect();
+                ct.ThrowIfCancellationRequested();
+                var port = new ForwardedPortLocal("127.0.0.1", 0, remoteHost, (uint)remotePort);
+                client.AddForwardedPort(port);
+                port.Start();
+                return new SshTunnel(client, port);
+            }
+            catch
+            {
+                try { client.Disconnect(); } catch { /* ignore */ }
+                client.Dispose();
+                throw;
+            }
         }, ct);
     }
 

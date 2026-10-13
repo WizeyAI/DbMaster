@@ -54,12 +54,23 @@ public static class SqlFormatter
             if (info.Kind is StatementKind.Ddl or StatementKind.Utility or StatementKind.Transaction && !body.TrimStart().StartsWith("create view", StringComparison.OrdinalIgnoreCase)
                 && !body.TrimStart().StartsWith("create or replace view", StringComparison.OrdinalIgnoreCase))
             {
-                sb.Append(CaseOnly(body, options)).Append(';');
+                AppendTerminated(sb, CaseOnly(body, options));
                 continue;
             }
-            sb.Append(FormatOne(body, options).TrimEnd()).Append(';');
+            AppendTerminated(sb, FormatOne(body, options).TrimEnd());
         }
+        // comments after the last statement are not part of any statement; keep them
+        var tail = sql[statements[^1].End..].Trim();
+        if (tail.Length > 0) sb.Append('\n').Append(tail);
         return sb.ToString();
+    }
+
+    /// <summary>Appends the statement and its ';' — on a new line when the text ends in a line comment, so the ';' is not commented out.</summary>
+    private static void AppendTerminated(StringBuilder sb, string text)
+    {
+        var last = SqlLexer.Tokenize(text, includeTrivia: true).LastOrDefault(t => t.Kind != TokenKind.Whitespace);
+        bool endsInLineComment = last.Kind == TokenKind.Comment && last.Text.StartsWith("--", StringComparison.Ordinal);
+        sb.Append(text).Append(endsInLineComment ? "\n;" : ";");
     }
 
     private static string CaseOnly(string sql, SqlFormatOptions o)

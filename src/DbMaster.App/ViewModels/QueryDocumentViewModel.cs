@@ -142,10 +142,19 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
     {
         _pending = null;
         Profile = profile;
-        Server = await AppServices.Servers.OpenAsync(profile);
+        try { Server = await AppServices.Servers.OpenAsync(profile); }
+        catch (Exception ex)
+        {
+            // host unreachable, TLS or SSH failure: say so in the tab instead of failing silently
+            Server = null;
+            StatusMessage = "Not connected";
+            AddMessage(new QueryMessage(MessageLevel.Error, $"Cannot connect to {profile.Name}: {ex.Message}"));
+            return;
+        }
         if (Server == null) { StatusMessage = "Not connected"; return; }
-        _session = new QuerySession(Server, database ?? profile.Database) { AutoCommit = AutoCommit };
-        _session.StateChanged += () => Dispatcher.UIThread.Post(() => TxState = _session.TxState);
+        var session = new QuerySession(Server, database ?? profile.Database) { AutoCommit = AutoCommit };
+        _session = session;
+        session.StateChanged += () => Dispatcher.UIThread.Post(() => { if (_session == session) TxState = session.TxState; });
         _session.Notification += (ch, payload, pid) => Dispatcher.UIThread.Post(() => AddMessage(new QueryMessage(MessageLevel.Info, $"NOTIFY {ch} (pid {pid}): {payload}")));
         Database = _session.Database;
         Subtitle = $"{profile.Name} · {Database}";
@@ -188,6 +197,13 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
             return;
         }
         if (_session == null || value == _session.Database) return;
+        if (IsRunning)
+        {
+            Dialogs.Notify("Wait for the running query to finish (or cancel it) before changing the database.", NotifyLevel.Warning);
+            var current = _session.Database;
+            Dispatcher.UIThread.Post(() => { _syncingDatabases = true; Database = current; _syncingDatabases = false; });
+            return;
+        }
         _ = SwitchDatabaseAsync(value);
     }
 
@@ -325,6 +341,14 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
         {
             summary = await Task.Run(() => _session!.ExecuteAsync(text, sink, opts, _cts.Token));
         }
+        catch (Exception ex)
+        {
+            // the session was disposed or the connection broke in a way Npgsql does not report as a server error
+            AddMessage(new QueryMessage(MessageLevel.Error, ex.Message));
+            StatusMessage = "Failed";
+            SelectedOutput = "messages";
+            return;
+        }
         finally
         {
             _runClock.Stop();
@@ -333,9 +357,10 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
             IsBusy = false;
         }
         ElapsedText = QuerySession.Fmt(summary.Elapsed);
+        // row batches are posted to the UI thread at background priority and may not have been applied yet: use the summary
         StatusMessage = summary.Cancelled ? "Cancelled" :
             summary.Errors > 0 ? $"Failed after {summary.StatementsRun} statement(s)" :
-            Results.Count > 0 ? $"{Results.Sum(r => r.Source.TotalRows):N0} rows · {summary.StatementsRun} statement(s)" :
+            Results.Count > 0 ? $"{summary.TotalRows:N0} rows · {summary.StatementsRun} statement(s)" :
             $"{summary.StatementsRun} statement(s) executed";
         if (Results.Count > 0 && summary.Errors == 0) SelectedOutput = Results[0];
         else SelectedOutput = "messages";
@@ -423,6 +448,7 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
 
     public async Task ReattachAsync(ConnectionProfile p, string? db)
     {
+        if (IsRunning) { Dialogs.Notify("Wait for the running query to finish (or cancel it) before changing the connection.", NotifyLevel.Warning); return; }
         if (_session != null)
         {
             if (_session.TxState != TxState.Idle && !await Dialogs.ConfirmAsync("Open transaction", "This tab has an open transaction. Roll it back and switch connection?", "Roll back and switch", danger: true)) return;
@@ -440,9 +466,13 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
     {
         if (Host == null) return;
         if (FilePath == null) { await SaveAsAsync(); return; }
-        await File.WriteAllTextAsync(FilePath, Host.Text);
-        IsDirty = false;
-        Dialogs.Notify($"Saved {Path.GetFileName(FilePath)}", NotifyLevel.Success);
+        try
+        {
+            await File.WriteAllTextAsync(FilePath, Host.Text);
+            IsDirty = false;
+            Dialogs.Notify($"Saved {Path.GetFileName(FilePath)}", NotifyLevel.Success);
+        }
+        catch (Exception ex) { await Dialogs.ErrorAsync("Save", ex.Message); }
     }
 
     [RelayCommand]
@@ -451,9 +481,10 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
         if (Host == null) return;
         var path = await Dialogs.SaveFileAsync("Save SQL", (Title.EndsWith(".sql") ? Title : Title + ".sql"), ("SQL", new[] { "*.sql" }));
         if (path == null) return;
+        try { await File.WriteAllTextAsync(path, Host.Text); }
+        catch (Exception ex) { await Dialogs.ErrorAsync("Save", ex.Message); return; }
         FilePath = path;
         Title = Path.GetFileName(path);
-        await File.WriteAllTextAsync(path, Host.Text);
         IsDirty = false;
     }
 

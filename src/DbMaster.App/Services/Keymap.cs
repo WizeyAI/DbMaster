@@ -24,7 +24,7 @@ public static class Keymap
         new("nextTab", "Next tab", "Ctrl+Tab", m => m.NextDocumentCommand, "1"),
         new("prevTab", "Previous tab", "Ctrl+Shift+Tab", m => m.NextDocumentCommand, "-1"),
         new("open", "Open SQL file", "Ctrl+O", m => m.OpenFileCommand),
-        new("history", "Query history", "Ctrl+H", m => m.OpenHistoryCommand),
+        new("history", "Query history", "Ctrl+Shift+H", m => m.OpenHistoryCommand), // Ctrl+H is find/replace inside the editor
         new("explorer", "Toggle explorer", "Ctrl+B", m => m.ToggleExplorerCommand),
         new("newConnection", "New connection", "Ctrl+Shift+N", m => m.NewConnectionCommand),
         new("settings", "Settings", "Ctrl+OemComma", m => m.OpenSettingsCommand),

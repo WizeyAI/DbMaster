@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using DbMaster.Core.Catalog;
 using DbMaster.Core.Sql;
@@ -9,13 +10,17 @@ public static class DdlBuilder
 {
     private static string Q(string s) => Ident.Quote(s);
     private static string L(string? s) => Ident.Literal(s);
+    private static string N(long v) => v.ToString(CultureInfo.InvariantCulture);
+    private static string N(long? v) => v.HasValue ? N(v.Value) : "";
+    /// <summary>A collation as the catalog names it ("C", "en-US-x-icu") is an identifier; one already quoted or schema-qualified is kept.</summary>
+    private static string Collation(string c) => c.Contains('"') || c.Contains('.') ? c : Q(c);
 
     // ------------------------------------------------------------------ tables
 
     public static string ColumnSql(ColumnDef c, bool inlinePk)
     {
         var sb = new StringBuilder($"{Q(c.Name)} {c.Type}");
-        if (!string.IsNullOrWhiteSpace(c.Collation)) sb.Append($" COLLATE {c.Collation}");
+        if (!string.IsNullOrWhiteSpace(c.Collation)) sb.Append($" COLLATE {Collation(c.Collation)}");
         if (!string.IsNullOrWhiteSpace(c.Generated)) sb.Append($" GENERATED ALWAYS AS ({c.Generated}) STORED");
         else if (c.Identity is "a" or "d") sb.Append($" GENERATED {(c.Identity == "a" ? "ALWAYS" : "BY DEFAULT")} AS IDENTITY");
         else if (!string.IsNullOrWhiteSpace(c.Default)) sb.Append($" DEFAULT {c.Default}");
@@ -92,7 +97,7 @@ public static class DdlBuilder
             if (!string.Equals(Norm(c.Type), Norm(o.Type), StringComparison.OrdinalIgnoreCase))
                 list.Add($"ALTER TABLE {name} ALTER COLUMN {col} TYPE {c.Type} USING {col}::{c.Type}");
             if ((c.Collation ?? "") != (o.Collation ?? "") && !string.IsNullOrWhiteSpace(c.Collation))
-                list.Add($"ALTER TABLE {name} ALTER COLUMN {col} TYPE {c.Type} COLLATE {c.Collation}");
+                list.Add($"ALTER TABLE {name} ALTER COLUMN {col} TYPE {c.Type} COLLATE {Collation(c.Collation)}");
             if (c.Identity != o.Identity)
             {
                 if (o.Identity != "" && c.Identity == "") list.Add($"ALTER TABLE {name} ALTER COLUMN {col} DROP IDENTITY IF EXISTS");
@@ -189,44 +194,62 @@ public static class DdlBuilder
         return sql;
     }
 
-    public static string CreateRole(RoleDef r) => RoleSql("CREATE", r);
-    public static string AlterRole(RoleDef r) => RoleSql("ALTER", r);
+    public static string CreateRole(RoleDef r) => RoleSql("CREATE", r, null);
+    public static string AlterRole(RoleDef r) => RoleSql("ALTER", r, null);
 
-    private static string RoleSql(string verb, RoleDef r)
+    /// <summary>
+    /// ALTER ROLE listing only what differs from <paramref name="current"/>. PostgreSQL rejects an ALTER that merely
+    /// mentions SUPERUSER, REPLICATION or BYPASSRLS (even as NO…) unless the executing role is a superuser, so an
+    /// unchanged attribute must not appear.
+    /// </summary>
+    public static string AlterRole(RoleDef r, RoleDef current) => RoleSql("ALTER", r, current);
+
+    private static string RoleSql(string verb, RoleDef r, RoleDef? cur)
     {
-        var a = new List<string>
-        {
-            r.Login ? "LOGIN" : "NOLOGIN", r.Superuser ? "SUPERUSER" : "NOSUPERUSER", r.CreateDb ? "CREATEDB" : "NOCREATEDB",
-            r.CreateRole ? "CREATEROLE" : "NOCREATEROLE", r.Inherit ? "INHERIT" : "NOINHERIT", r.Replication ? "REPLICATION" : "NOREPLICATION",
-            r.BypassRls ? "BYPASSRLS" : "NOBYPASSRLS", $"CONNECTION LIMIT {r.ConnectionLimit}",
-        };
+        var a = new List<string>();
+        void Flag(bool now, bool? was, string on, string off) { if (was == null || was != now) a.Add(now ? on : off); }
+        Flag(r.Login, cur?.Login, "LOGIN", "NOLOGIN");
+        Flag(r.Superuser, cur?.Superuser, "SUPERUSER", "NOSUPERUSER");
+        Flag(r.CreateDb, cur?.CreateDb, "CREATEDB", "NOCREATEDB");
+        Flag(r.CreateRole, cur?.CreateRole, "CREATEROLE", "NOCREATEROLE");
+        Flag(r.Inherit, cur?.Inherit, "INHERIT", "NOINHERIT");
+        Flag(r.Replication, cur?.Replication, "REPLICATION", "NOREPLICATION");
+        Flag(r.BypassRls, cur?.BypassRls, "BYPASSRLS", "NOBYPASSRLS");
+        if (cur == null || cur.ConnectionLimit != r.ConnectionLimit) a.Add($"CONNECTION LIMIT {N(r.ConnectionLimit)}");
         if (!string.IsNullOrEmpty(r.Password)) a.Add($"PASSWORD {L(r.Password)}");
-        if (!string.IsNullOrWhiteSpace(r.ValidUntil)) a.Add($"VALID UNTIL {L(r.ValidUntil)}");
-        var sb = new StringBuilder($"{verb} ROLE {Q(r.Name)} WITH\n    {string.Join("\n    ", a)};");
+        var until = string.IsNullOrWhiteSpace(r.ValidUntil) ? null : r.ValidUntil.Trim();
+        var wasUntil = cur == null || string.IsNullOrWhiteSpace(cur.ValidUntil) || cur.ValidUntil == "infinity" ? null : cur.ValidUntil.Trim();
+        if (cur == null ? until != null : until != wasUntil) a.Add($"VALID UNTIL {L(until ?? "infinity")}");
+        var sb = new StringBuilder();
+        if (a.Count > 0 || verb == "CREATE") sb.Append($"{verb} ROLE {Q(r.Name)} WITH\n    {string.Join("\n    ", a)};");
         if (verb == "CREATE")
             foreach (var g in r.MemberOf.Where(g => !string.IsNullOrWhiteSpace(g))) sb.Append($"\nGRANT {Q(g)} TO {Q(r.Name)};");
-        if (r.Comment != null) sb.Append($"\nCOMMENT ON ROLE {Q(r.Name)} IS {(r.Comment == "" ? "NULL" : L(r.Comment))};");
-        return sb.ToString();
+        if (r.Comment != null && (cur == null || (cur.Comment ?? "") != r.Comment))
+        {
+            if (sb.Length > 0) sb.Append('\n');
+            sb.Append($"COMMENT ON ROLE {Q(r.Name)} IS {(r.Comment == "" ? "NULL" : L(r.Comment))};");
+        }
+        return sb.Length == 0 ? "-- Nothing changed." : sb.ToString();
     }
 
     public static string CreateSequence(SequenceDef s)
     {
-        var sb = new StringBuilder($"CREATE SEQUENCE {Ident.Qualified(s.Schema, s.Name)}\n    AS {s.Type}\n    INCREMENT BY {s.Increment}");
-        sb.Append(s.Min.HasValue ? $"\n    MINVALUE {s.Min}" : "\n    NO MINVALUE");
-        sb.Append(s.Max.HasValue ? $"\n    MAXVALUE {s.Max}" : "\n    NO MAXVALUE");
-        if (s.Start.HasValue) sb.Append($"\n    START WITH {s.Start}");
-        sb.Append($"\n    CACHE {Math.Max(1, s.Cache)}\n    {(s.Cycle ? "CYCLE" : "NO CYCLE")}");
+        var sb = new StringBuilder($"CREATE SEQUENCE {Ident.Qualified(s.Schema, s.Name)}\n    AS {s.Type}\n    INCREMENT BY {N(s.Increment)}");
+        sb.Append(s.Min.HasValue ? $"\n    MINVALUE {N(s.Min)}" : "\n    NO MINVALUE");
+        sb.Append(s.Max.HasValue ? $"\n    MAXVALUE {N(s.Max)}" : "\n    NO MAXVALUE");
+        if (s.Start.HasValue) sb.Append($"\n    START WITH {N(s.Start)}");
+        sb.Append($"\n    CACHE {N(Math.Max(1, s.Cache))}\n    {(s.Cycle ? "CYCLE" : "NO CYCLE")}");
         if (!string.IsNullOrWhiteSpace(s.OwnedBy)) sb.Append($"\n    OWNED BY {s.OwnedBy}");
         return sb.Append(';').ToString();
     }
 
     public static string AlterSequence(SequenceDef s, long? restartWith)
     {
-        var sb = new StringBuilder($"ALTER SEQUENCE {Ident.Qualified(s.Schema, s.Name)}\n    AS {s.Type}\n    INCREMENT BY {s.Increment}");
-        sb.Append(s.Min.HasValue ? $"\n    MINVALUE {s.Min}" : "\n    NO MINVALUE");
-        sb.Append(s.Max.HasValue ? $"\n    MAXVALUE {s.Max}" : "\n    NO MAXVALUE");
-        sb.Append($"\n    CACHE {Math.Max(1, s.Cache)}\n    {(s.Cycle ? "CYCLE" : "NO CYCLE")}");
-        if (restartWith.HasValue) sb.Append($"\n    RESTART WITH {restartWith}");
+        var sb = new StringBuilder($"ALTER SEQUENCE {Ident.Qualified(s.Schema, s.Name)}\n    AS {s.Type}\n    INCREMENT BY {N(s.Increment)}");
+        sb.Append(s.Min.HasValue ? $"\n    MINVALUE {N(s.Min)}" : "\n    NO MINVALUE");
+        sb.Append(s.Max.HasValue ? $"\n    MAXVALUE {N(s.Max)}" : "\n    NO MAXVALUE");
+        sb.Append($"\n    CACHE {N(Math.Max(1, s.Cache))}\n    {(s.Cycle ? "CYCLE" : "NO CYCLE")}");
+        if (restartWith.HasValue) sb.Append($"\n    RESTART WITH {N(restartWith)}");
         return sb.Append(';').ToString();
     }
 

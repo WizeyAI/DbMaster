@@ -60,7 +60,7 @@ public static class PropertiesSql
         if (now.Owner != old.Owner && now.Owner.Length > 0) sql.Add($"ALTER DATABASE {Q(name)} OWNER TO {Q(now.Owner)};");
         var with = new List<string>();
         if (now.AllowConnections != old.AllowConnections) with.Add($"ALLOW_CONNECTIONS {(now.AllowConnections ? "true" : "false")}");
-        if (now.ConnectionLimit != old.ConnectionLimit) with.Add($"CONNECTION LIMIT {Math.Max(-1, now.ConnectionLimit)}");
+        if (now.ConnectionLimit != old.ConnectionLimit) with.Add($"CONNECTION LIMIT {Math.Max(-1, now.ConnectionLimit).ToString(System.Globalization.CultureInfo.InvariantCulture)}");
         if (now.IsTemplate != old.IsTemplate) with.Add($"IS_TEMPLATE {(now.IsTemplate ? "true" : "false")}");
         if (with.Count > 0) sql.Add($"ALTER DATABASE {Q(name)} WITH {string.Join(" ", with)};");
         if (now.Tablespace != old.Tablespace && now.Tablespace.Length > 0) sql.Add($"ALTER DATABASE {Q(name)} SET TABLESPACE {Q(now.Tablespace)};");

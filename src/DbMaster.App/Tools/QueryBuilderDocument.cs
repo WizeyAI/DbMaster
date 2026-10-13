@@ -59,8 +59,12 @@ public sealed partial class QueryBuilderViewModel : DocumentViewModel
 
     private async Task LoadAvailableAsync()
     {
-        Available = (await Cat.ListRelationsAsync(Schema)).ToList();
-        AvailableChanged?.Invoke();
+        try
+        {
+            Available = (await Cat.ListRelationsAsync(Schema)).ToList();
+            AvailableChanged?.Invoke();
+        }
+        catch (Exception ex) { Error = ex.Message; }
     }
 
     public async Task AddTableAsync(DbObject o)

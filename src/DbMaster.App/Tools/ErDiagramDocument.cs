@@ -151,9 +151,11 @@ public sealed class ErCanvas : Control
             _selected = oid;
             if (e.ClickCount == 2 && _model?.Tables.FirstOrDefault(t => t.Oid == oid) is { } t) { TableActivated?.Invoke(t); return; }
             _dragging = (oid, ToWorld(p) - _boxes[oid].TopLeft);
-            // bring to front
+            // bring to front: a Dictionary reuses the freed slot, so the box is re-added after all the others
             var r = _boxes[oid];
-            _boxes.Remove(oid);
+            var others = _boxes.Where(kv => kv.Key != oid).ToList();
+            _boxes.Clear();
+            foreach (var kv in others) _boxes[kv.Key] = kv.Value;
             _boxes[oid] = r;
         }
         else { _selected = null; _panFrom = p; }
@@ -410,8 +412,12 @@ public sealed class ErDiagramView : UserControl
         var name = $"{_vm.Target.Database}_{_vm.Schema}_er.{(svg ? "svg" : "png")}";
         var path = await Dialogs.SaveFileAsync("Export diagram", name, svg ? ("SVG image", new[] { "*.svg" }) : ("PNG image", new[] { "*.png" }));
         if (path == null) return;
-        if (svg) await File.WriteAllTextAsync(path, _canvas.ToSvg()); else _canvas.ExportPng(path);
-        Dialogs.Notify($"Diagram exported to {Path.GetFileName(path)}", NotifyLevel.Success);
+        try
+        {
+            if (svg) await File.WriteAllTextAsync(path, _canvas.ToSvg()); else _canvas.ExportPng(path);
+            Dialogs.Notify($"Diagram exported to {Path.GetFileName(path)}", NotifyLevel.Success);
+        }
+        catch (Exception ex) { await Dialogs.ErrorAsync("Export diagram", ex.Message); }
     }
 
     public ErCanvas Canvas => _canvas;

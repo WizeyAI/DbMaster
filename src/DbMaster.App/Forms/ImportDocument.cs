@@ -176,19 +176,23 @@ public sealed partial class ImportDocumentViewModel : DocumentViewModel
     private async Task MapToExistingAsync()
     {
         if (NewTable || ExistingTable == null || Mapping.Rows.Count == 0) return;
-        var parts = ExistingTable.Split('.', 2);
-        var rel = await new CatalogService(Target.Server, Target.Database).ResolveRelationAsync(parts[0].Trim('"'), parts[1].Trim('"'));
-        if (rel == null) return;
-        var cols = await new CatalogService(Target.Server, Target.Database).ListColumnsAsync(rel.Oid);
-        foreach (var m in Mapping.Rows)
+        if (!Ident.TryParseQualified(ExistingTable, out var schema, out var name)) { Error = $"Cannot read the table name {ExistingTable}."; return; }
+        try
         {
-            var hit = cols.FirstOrDefault(c => string.Equals(c.Name, m.Source, StringComparison.OrdinalIgnoreCase))
-                      ?? cols.FirstOrDefault(c => string.Equals(c.Name, TypeInference.SafeName(m.Source), StringComparison.OrdinalIgnoreCase));
-            m.Target = hit?.Name ?? "";
-            m.Include = hit != null;
-            m.Type = hit?.DataType ?? m.Type;
+            var rel = await new CatalogService(Target.Server, Target.Database).ResolveRelationAsync(schema ?? Schema, name);
+            if (rel == null) return;
+            var cols = await new CatalogService(Target.Server, Target.Database).ListColumnsAsync(rel.Oid);
+            foreach (var m in Mapping.Rows)
+            {
+                var hit = cols.FirstOrDefault(c => string.Equals(c.Name, m.Source, StringComparison.OrdinalIgnoreCase))
+                          ?? cols.FirstOrDefault(c => string.Equals(c.Name, TypeInference.SafeName(m.Source), StringComparison.OrdinalIgnoreCase));
+                m.Target = hit?.Name ?? "";
+                m.Include = hit != null;
+                m.Type = hit?.DataType ?? m.Type;
+            }
+            Mapping.Raise();
         }
-        Mapping.Raise();
+        catch (Exception ex) { Error = ex.Message; }
     }
 
     [RelayCommand]
@@ -207,8 +211,8 @@ public sealed partial class ImportDocumentViewModel : DocumentViewModel
         else
         {
             if (ExistingTable == null) { Error = "Choose the target table."; return; }
-            var parts = ExistingTable.Split('.', 2);
-            schema = parts[0].Trim('"'); table = parts[1].Trim('"');
+            if (!Ident.TryParseQualified(ExistingTable, out var sch, out table)) { Error = $"Cannot read the table name {ExistingTable}."; return; }
+            schema = sch ?? Schema;
         }
         var o = new ImportOptions { Schema = schema, Table = table, CreateTable = NewTable, Truncate = !NewTable && Truncate, SingleTransaction = SingleTransaction, Mapping = mapping };
         var path = FilePath;

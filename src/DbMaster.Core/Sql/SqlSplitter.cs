@@ -167,7 +167,7 @@ public static class SqlSplitter
         SqlStatement? best = null;
         foreach (var s in all)
         {
-            if (caret >= s.Start && caret <= s.End + 1) return s;
+            if (caret >= s.Start && caret <= s.End) return s;
             if (s.Start <= caret) best = s;
         }
         return best ?? all[0];

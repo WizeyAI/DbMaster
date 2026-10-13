@@ -51,7 +51,8 @@ public sealed partial class ResultTabViewModel : ObservableObject
                 var info = _tableCols.First(c => c.Name == n);
                 return new GridColumn { Name = n, TypeName = info.DataType, TypeOid = info.TypeOid, IsKey = info.IsPrimaryKey, IsReadOnly = info.Generated != "" };
             }).ToList();
-            var rows = Enumerable.Range(0, Source.TotalRows).Select(i => (string?[])Source.RowAt(i).Clone()).ToList();
+            // all rows, not the filtered view: RowAt() goes through the filter and leaving edit mode writes every row back
+            var rows = Source.AllRows.Select(r => (string?[])r.Clone()).ToList();
             var src = new EditableGridSource(cols, rows, 0);
             src.ChangesChanged += (_, _) => PendingChanges = src.ChangeCount;
             GridSource = src;
@@ -98,8 +99,13 @@ public sealed partial class ResultTabViewModel : ObservableObject
         var sql = ChangeSet.BuildStatements(_table.QualifiedName, editCols, _identity, changes, returning: false);
         if (sql.Count == 0) return;
         if (_target.Profile.IsProduction && await Dialogs.SqlPreviewAsync("Save changes", ChangeSet.Preview(sql), "Save", danger: true, note: "PRODUCTION connection") == null) return;
-        await using var conn = await _target.Server.OpenConnectionAsync(_target.Database);
-        var r = await ChangeSet.ApplyAsync(conn, sql);
+        ApplyResult r;
+        try
+        {
+            await using var conn = await _target.Server.OpenConnectionAsync(_target.Database);
+            r = await ChangeSet.ApplyAsync(conn, sql);
+        }
+        catch (Exception ex) { EditError = ex.Message; return; }
         if (!r.Success) { EditError = r.Error; return; }
         EditError = null;
         src.AcceptChanges(changes.Where(c => c.Kind != ChangeKind.Update || c.Values.Count > 0).ToList(), r.Returned, r.ReturnedColumns);

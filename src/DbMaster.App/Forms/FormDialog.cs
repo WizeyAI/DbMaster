@@ -194,35 +194,60 @@ public static class FormDialog
             if (problem != null) { error.Text = problem; error.IsVisible = true; return; }
             ok.IsEnabled = false;
             status.Text = "Executing…";
-            if (form.Execute != null)
+            try
             {
-                var problem2 = await form.Execute(values, preview.Text);
+                if (form.Execute != null)
+                {
+                    var problem2 = await form.Execute(values, preview.Text);
+                    ok.IsEnabled = true;
+                    status.Text = "";
+                    if (problem2 != null) { error.Text = problem2; error.IsVisible = true; return; }
+                    success = true;
+                    w.Close();
+                    if (form.AfterSuccess != null) await form.AfterSuccess(values);
+                    return;
+                }
+                var r = await DdlExecutor.ExecuteAsync(form.Target.Server, form.Database ?? form.Target.Database, preview.Text);
                 ok.IsEnabled = true;
-                status.Text = "";
-                if (problem2 != null) { error.Text = problem2; error.IsVisible = true; return; }
+                if (!r.Success)
+                {
+                    status.Text = "";
+                    error.Text = r.Error + (r.FailedStatement != null ? "\n\nIn: " + (r.FailedStatement.Length > 300 ? r.FailedStatement[..300] + "…" : r.FailedStatement) : "");
+                    error.IsVisible = true;
+                    return;
+                }
                 success = true;
                 w.Close();
+                AppServices.History.Add(new DbMaster.Core.Storage.HistoryEntry { ConnectionId = form.Target.Profile.Id, ConnectionName = form.Target.Profile.Name, Database = form.Database ?? form.Target.Database, Sql = RedactSecrets(form, values, preview.Text) });
+                Dialogs.Notify(form.Title + ": done", NotifyLevel.Success);
                 if (form.AfterSuccess != null) await form.AfterSuccess(values);
-                return;
             }
-            var r = await DdlExecutor.ExecuteAsync(form.Target.Server, form.Database ?? form.Target.Database, preview.Text);
-            ok.IsEnabled = true;
-            if (!r.Success)
+            catch (Exception ex)
             {
+                // connection lost, file system errors, etc.: show in the dialog instead of leaving it stuck on "Executing…"
+                ok.IsEnabled = true;
                 status.Text = "";
-                error.Text = r.Error + (r.FailedStatement != null ? "\n\nIn: " + (r.FailedStatement.Length > 300 ? r.FailedStatement[..300] + "…" : r.FailedStatement) : "");
+                if (success) { Program.Log(ex); Dialogs.Notify(ex.Message, NotifyLevel.Error); return; }
+                error.Text = ex.Message;
                 error.IsVisible = true;
-                return;
             }
-            success = true;
-            w.Close();
-            AppServices.History.Add(new DbMaster.Core.Storage.HistoryEntry { ConnectionId = form.Target.Profile.Id, ConnectionName = form.Target.Profile.Name, Database = form.Database ?? form.Target.Database, Sql = preview.Text });
-            Dialogs.Notify(form.Title + ": done", NotifyLevel.Success);
-            if (form.AfterSuccess != null) await form.AfterSuccess(values);
         };
         Refresh();
         await Dialogs.ShowAsync<object>(w);
         return success;
+    }
+
+    /// <summary>The SQL as kept in the history: values typed into password fields are replaced so secrets never reach disk.</summary>
+    internal static string RedactSecrets(DdlForm form, FormValues values, string sql)
+    {
+        foreach (var f in form.Fields.OfType<TextField>().Where(f => f.Password))
+        {
+            var secret = values.N(f.Key);
+            if (secret == null) continue;
+            sql = sql.Replace(DbMaster.Core.Sql.Ident.Literal(secret), "'********'", StringComparison.Ordinal);
+            sql = sql.Replace(secret, "********", StringComparison.Ordinal);
+        }
+        return sql;
     }
 
     /// <summary>Tests: build with initial values and execute directly.</summary>

@@ -153,7 +153,7 @@ public sealed partial class MainViewModel
     public void Unsplit()
     {
         if (!IsSplit) return;
-        var keep = ActiveDocument;
+        var keep = ActiveDocument != null && Documents.Contains(ActiveDocument) ? ActiveDocument : Documents.FirstOrDefault();
         foreach (var d in Documents) d.Pane = 0;
         _current[1] = null;
         _current[0] = keep;

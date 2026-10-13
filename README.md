@@ -82,7 +82,7 @@ DBMASTER_SCREENSHOTS=./screenshots dotnet test
 | Find / replace | Ctrl+F / Ctrl+H in editor |
 | Close tab / reopen closed tab | Ctrl+W / Ctrl+Shift+T |
 | Toggle explorer | Ctrl+B |
-| Query history | Ctrl+H |
+| Query history | Ctrl+Shift+H |
 | Settings | Ctrl+, |
 | Split editor right / down (moves the tab when already split) | Ctrl+\ / Ctrl+Shift+\ |
 | Focus other pane | F6 |

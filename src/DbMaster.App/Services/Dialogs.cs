@@ -199,6 +199,9 @@ public static class Dialogs
                 Content = Shell(body, buttons),
             };
             w.KeyDown += (_, e) => { if (e.Key == Key.Escape) w.Close(null); if (e.Key == Key.Enter && e.KeyModifiers.HasFlag(KeyModifiers.Control)) { w.Tag = editor.Text; w.Close(editor.Text); } };
+            // the editor handles Ctrl+Enter itself (tunnelling), so the window never sees it: treat "run" as OK
+            editor.RunStatementRequested += (_, _) => { w.Tag = editor.Text; w.Close(editor.Text); };
+            editor.RunAllRequested += (_, _) => { w.Tag = editor.Text; w.Close(editor.Text); };
             ok.Click += (_, _) => { w.Tag = editor.Text; w.Close(editor.Text); };
             cancel.Click += (_, _) => w.Close(null);
             copy.Click += async (_, _) => { if (w.Clipboard != null) await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(w.Clipboard, editor.Text); };

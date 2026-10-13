@@ -45,10 +45,12 @@ public static class SqlLexer
                 }
                 Add(TokenKind.Comment, s, i);
             }
-            else if (c == '\'' || ((c == 'E' || c == 'e') && i + 1 < n && sql[i + 1] == '\''))
+            else if (c == '\'' || ((c is 'E' or 'e' or 'B' or 'b' or 'X' or 'x' or 'N' or 'n') && i + 1 < n && sql[i + 1] == '\'' && (i == 0 || !IsWordChar(sql[i - 1])))
+                     || ((c is 'U' or 'u') && i + 2 < n && sql[i + 1] == '&' && sql[i + 2] == '\'' && (i == 0 || !IsWordChar(sql[i - 1]))))
             {
-                bool esc = c != '\'';
-                if (esc) i++;
+                // E'…' has backslash escapes; B'…', X'…', N'…' and U&'…' are plain strings with a prefix
+                bool esc = c is 'E' or 'e';
+                if (c != '\'') i += c is 'U' or 'u' ? 2 : 1;
                 i++;
                 while (i < n)
                 {
@@ -58,8 +60,9 @@ public static class SqlLexer
                 }
                 Add(TokenKind.String, s, Math.Min(i, n));
             }
-            else if (c == '"')
+            else if (c == '"' || ((c is 'U' or 'u') && i + 2 < n && sql[i + 1] == '&' && sql[i + 2] == '"' && (i == 0 || !IsWordChar(sql[i - 1]))))
             {
+                if (c != '"') i += 2;
                 i++;
                 while (i < n) { if (sql[i] == '"') { if (i + 1 < n && sql[i + 1] == '"') { i += 2; continue; } i++; break; } i++; }
                 Add(TokenKind.QuotedIdent, s, Math.Min(i, n));
@@ -125,5 +128,15 @@ public static class SqlLexer
     }
 
     public static string Unquote(SqlToken t) =>
-        t.Kind == TokenKind.QuotedIdent ? t.Text.Trim('"').Replace("\"\"", "\"") : t.Text.ToLowerInvariant();
+        t.Kind == TokenKind.QuotedIdent ? UnquoteIdent(t.Text) : t.Text.ToLowerInvariant();
+
+    private static string UnquoteIdent(string text)
+    {
+        if (text.StartsWith("U&", StringComparison.OrdinalIgnoreCase)) text = text[2..];
+        if (text.Length >= 2 && text[0] == '"' && text[^1] == '"') text = text[1..^1];
+        else if (text.Length >= 1 && text[0] == '"') text = text[1..]; // unterminated identifier at the end of the text
+        return text.Replace("\"\"", "\"");
+    }
+
+    private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
 }

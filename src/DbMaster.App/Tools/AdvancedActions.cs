@@ -210,10 +210,10 @@ public static class AdvancedActions
                 new TextField("months", "Number of months", "12") { Required = true },
                 new TextField("base", "Name prefix", parent.Name) { Required = true },
             },
-            Validate = v => DateOnly.TryParseExact(v.S("start") + "-01", "yyyy-MM-dd", out _) ? null : "First month must look like 2026-01.",
+            Validate = v => DateOnly.TryParseExact(v.S("start") + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _) ? null : "First month must look like 2026-01.",
             BuildSql = v =>
             {
-                if (!DateOnly.TryParseExact(v.S("start") + "-01", "yyyy-MM-dd", out var d)) return "-- Enter the first month as yyyy-mm";
+                if (!DateOnly.TryParseExact(v.S("start") + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d)) return "-- Enter the first month as yyyy-mm";
                 return string.Join("\n\n", PartitionSql.MonthlyPartitions(parent.QualifiedName, parent.Schema, v.S("base"), d, Math.Clamp(v.Int("months", 12), 1, 240)));
             },
             AfterSuccess = _ => DdlActions.RefreshOwnerAsync(main, node),

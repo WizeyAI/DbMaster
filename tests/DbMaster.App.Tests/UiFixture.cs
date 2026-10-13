@@ -10,7 +10,23 @@ public static class UiFixture
 {
     private static readonly object Gate = new();
     private static ConnectionProfile? _profile;
+    private static string? _dataDir;
     public static string? SkipReason { get; private set; }
+
+    /// <summary>
+    /// Points the app services back at the fixture's data folder. A test that initialised an empty folder must call
+    /// this: outside Windows the saved password is encrypted with a key file in the data folder, so a different
+    /// folder cannot decrypt it and every later connection would prompt for a password instead.
+    /// </summary>
+    public static void Reset()
+    {
+        lock (Gate)
+        {
+            if (_dataDir == null || _profile == null) return;
+            if (DbMaster.Core.Storage.AppPaths.DataDir != _dataDir) AppServices.InitForTests(_dataDir);
+            if (!AppServices.Connections.Profiles.Any(x => x.Id == _profile.Id)) AppServices.Connections.Upsert(_profile);
+        }
+    }
 
     public const string Schema = """
 create schema shop;
@@ -33,6 +49,7 @@ analyze;
             if (_profile != null || SkipReason != null) return _profile;
             var dir = Path.Combine(Path.GetTempPath(), "dbmaster-ui-tests-" + Environment.ProcessId);
             AppServices.InitForTests(dir);
+            _dataDir = dir;
             var spec = Environment.GetEnvironmentVariable("DBMASTER_TEST_PG") ?? "host=127.0.0.1 port=5432 user=postgres dbname=postgres";
             ConnectionUri.TryParse(spec, out var p, out var pw);
             p.SslMode = SslModeOption.Disable;

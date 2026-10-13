@@ -28,6 +28,11 @@ public static partial class TypeInference
             seen++;
             maxLen = Math.Max(maxLen, v.Length);
             if (!(v.ToLowerInvariant() is "true" or "false" or "t" or "f" or "yes" or "no")) candidates.Remove("boolean");
+            if (v.Length > 1 && (v[0] == '0' || v.StartsWith("-0")) && v.TrimStart('-')[0] == '0' && v.TrimStart('-').Length > 1 && char.IsDigit(v.TrimStart('-')[1]))
+            {
+                // leading zeros (zip codes, phone numbers, account numbers) must stay text
+                candidates.Remove("integer"); candidates.Remove("bigint"); candidates.Remove("numeric");
+            }
             if (!IntRx().IsMatch(v) || !int.TryParse(v, out _)) candidates.Remove("integer");
             if (!IntRx().IsMatch(v) || !long.TryParse(v, out _)) candidates.Remove("bigint");
             if (!NumRx().IsMatch(v)) candidates.Remove("numeric");
@@ -39,7 +44,6 @@ public static partial class TypeInference
             if (candidates.Count == 1) break;
         }
         if (seen == 0) return "text";
-        // leading zeros (zip codes, phone numbers) must stay text
         return Order.First(candidates.Contains);
     }
 
