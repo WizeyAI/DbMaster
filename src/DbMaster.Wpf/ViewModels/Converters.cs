@@ -22,6 +22,9 @@ public static class Converters
     public static readonly IValueConverter ChevronRotation = new FuncValueConverter<bool, Transform>(b => new RotateTransform(b ? 90 : 0));
     /// <summary>Danger brush when true; otherwise leaves the inherited foreground alone.</summary>
     public static readonly IValueConverter BoolToDanger = new FuncValueConverter<bool, object?>(b => b ? Services.Icons.Brush("#F26B6B") : DependencyProperty.UnsetValue);
+    /// <summary>Danger brush when false (a failed check); otherwise leaves the inherited foreground alone.</summary>
+    public static readonly IValueConverter FalseToDanger = new FuncValueConverter<bool, object?>(b => !b ? Services.Icons.Brush("#F26B6B") : DependencyProperty.UnsetValue);
+    public static readonly IValueConverter Not = new FuncValueConverter<bool, bool>(b => !b);
     public static readonly IValueConverter NotZero = new FuncValueConverter<int, bool>(i => i != 0);
     public static readonly IValueConverter Visible = new FuncValueConverter<bool, Visibility>(b => b ? Visibility.Visible : Visibility.Collapsed);
     public static readonly IValueConverter Hidden = new FuncValueConverter<bool, Visibility>(b => b ? Visibility.Collapsed : Visibility.Visible);

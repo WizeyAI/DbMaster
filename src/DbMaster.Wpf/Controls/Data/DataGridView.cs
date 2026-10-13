@@ -26,9 +26,11 @@ public sealed class GridContextEventArgs(int row, int column, ContextMenu menu) 
 
 public sealed class DataGridView : Grid
 {
-    public IGridSource? Source { get; set; }
+    public static readonly System.Windows.DependencyProperty SourceProperty = System.Windows.DependencyProperty.Register(nameof(Source), typeof(IGridSource), typeof(DataGridView));
+    public IGridSource? Source { get => (IGridSource?)GetValue(SourceProperty); set => SetValue(SourceProperty, value); }
+    public static readonly System.Windows.DependencyProperty ShowTypesInHeaderProperty = System.Windows.DependencyProperty.Register(nameof(ShowTypesInHeader), typeof(bool), typeof(DataGridView), new System.Windows.PropertyMetadata(true));
+    public bool ShowTypesInHeader { get => (bool)GetValue(ShowTypesInHeaderProperty); set => SetValue(ShowTypesInHeaderProperty, value); }
     public int FrozenColumns { get; set; }
-    public bool ShowTypesInHeader { get; set; } = true;
     public double CellFontSize { get; set; } = 12.5;
     public bool Compact { get; set; }
     public bool FollowSettings { get; set; } = true;

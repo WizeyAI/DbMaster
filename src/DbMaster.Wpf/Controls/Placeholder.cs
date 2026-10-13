@@ -6,8 +6,8 @@ using System.Windows.Media;
 namespace DbMaster.Wpf.Controls;
 
 /// <summary>
-/// Grey hint text inside an empty TextBox (WPF has no placeholder). Usage: Placeholder.Text="…" in XAML or
-/// box.Hint("…") in code.
+/// Grey hint text inside an empty TextBox or PasswordBox (WPF has no placeholder). Usage: Placeholder.Text="…" in
+/// XAML or box.Hint("…") in code.
 /// </summary>
 public static class Placeholder
 {
@@ -21,21 +21,33 @@ public static class Placeholder
 
     private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is not TextBox box) return;
+        if (d is not Control box) return;
         box.Loaded -= Update;
-        box.TextChanged -= Update;
+        box.IsVisibleChanged -= OnVisibleChanged;
         box.Loaded += Update;
-        box.TextChanged += Update;
+        box.IsVisibleChanged += OnVisibleChanged;
+        if (box is TextBox t) { t.TextChanged -= Update; t.TextChanged += Update; }
+        else if (box is PasswordBox p) { p.PasswordChanged -= Update; p.PasswordChanged += Update; }
         Update(box, null!);
     }
 
+    private static void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => Update(sender, null!);
+
+    private static bool IsEmpty(Control box) => box switch
+    {
+        TextBox t => string.IsNullOrEmpty(t.Text),
+        PasswordBox p => p.Password.Length == 0,
+        _ => false,
+    };
+
     private static void Update(object sender, RoutedEventArgs e)
     {
-        var box = (TextBox)sender;
+        var box = (Control)sender;
         var layer = AdornerLayer.GetAdornerLayer(box);
         if (layer == null) return;
         var existing = layer.GetAdorners(box)?.OfType<HintAdorner>().FirstOrDefault();
-        bool show = string.IsNullOrEmpty(box.Text) && !string.IsNullOrEmpty(GetText(box));
+        // a hidden box (other tab, collapsed panel) takes its hint with it
+        bool show = box.IsVisible && IsEmpty(box) && !string.IsNullOrEmpty(GetText(box));
         if (show && existing == null) layer.Add(new HintAdorner(box));
         else if (!show && existing != null) layer.Remove(existing);
         else existing?.InvalidateVisual();
@@ -43,11 +55,12 @@ public static class Placeholder
 
     private sealed class HintAdorner : Adorner
     {
-        public HintAdorner(TextBox box) : base(box) => IsHitTestVisible = false;
+        public HintAdorner(Control box) : base(box) => IsHitTestVisible = false;
 
         protected override void OnRender(DrawingContext dc)
         {
-            var box = (TextBox)AdornedElement;
+            var box = (Control)AdornedElement;
+            bool multiline = box is TextBox { AcceptsReturn: true } or TextBox { TextWrapping: not TextWrapping.NoWrap };
             var brush = box.TryFindResource("TextFaint") as Brush ?? Brushes.Gray;
             var ft = new FormattedText(GetText(box) ?? "", System.Globalization.CultureInfo.CurrentUICulture, box.FlowDirection,
                 new Typeface(box.FontFamily, box.FontStyle, box.FontWeight, box.FontStretch), box.FontSize, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
@@ -57,7 +70,7 @@ public static class Placeholder
                 Trimming = TextTrimming.CharacterEllipsis,
             };
             double x = box.Padding.Left + box.BorderThickness.Left + 2;
-            double y = box.TextWrapping == TextWrapping.NoWrap && !box.AcceptsReturn ? (box.ActualHeight - ft.Height) / 2 : box.Padding.Top + box.BorderThickness.Top + 1;
+            double y = !multiline ? (box.ActualHeight - ft.Height) / 2 : box.Padding.Top + box.BorderThickness.Top + 1;
             dc.DrawText(ft, new Point(x, y));
         }
     }

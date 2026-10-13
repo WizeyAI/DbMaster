@@ -1,0 +1,191 @@
+<UserControl x:Class="DbMaster.Wpf.Views.TableDocumentView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             xmlns:vm="clr-namespace:DbMaster.Wpf.ViewModels"
+             xmlns:c="clr-namespace:DbMaster.Wpf.Controls"
+             xmlns:d="clr-namespace:DbMaster.Wpf.Controls.Data">
+  <DockPanel Background="{DynamicResource Bg1}">
+    <!-- header -->
+    <Border DockPanel.Dock="Top" Style="{StaticResource Toolbar}" Padding="8,3,8,3">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <c:Stack Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <c:AppIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource Accent}" />
+          <TextBlock Text="{Binding Object.QualifiedName}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+          <Border Style="{StaticResource Chip}"><TextBlock Text="{Binding KindLabel}" FontSize="11" Style="{StaticResource Dim}" /></Border>
+          <TextBlock Text="{Binding Object.Comment}" Style="{StaticResource Faint}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="400" />
+        </c:Stack>
+        <Button x:Name="EditButton" Grid.Column="2" Style="{StaticResource ToolButton}" Margin="0,0,8,0" Click="OnEditMenu"
+                ToolTip="Edit this object in a form; the SQL is shown before it runs">
+          <c:Stack Orientation="Horizontal" Spacing="5"><c:AppIcon Kind="Pencil" /><TextBlock Text="Edit" /><c:AppIcon Kind="ChevronDown" Width="12" Height="12" /></c:Stack>
+        </Button>
+        <ListBox Grid.Column="3" Style="{StaticResource TabStripList}" SelectedIndex="{Binding SelectedTab}" VerticalAlignment="Center">
+          <ListBoxItem Visibility="{Binding HasData, Converter={x:Static vm:Converters.Visible}}"><TextBlock Text="Data" Margin="10,3,10,3" /></ListBoxItem>
+          <ListBoxItem><TextBlock Text="Structure" Margin="10,3,10,3" /></ListBoxItem>
+          <ListBoxItem><TextBlock Text="DDL" Margin="10,3,10,3" /></ListBoxItem>
+          <ListBoxItem><TextBlock Text="More" Margin="10,3,10,3" /></ListBoxItem>
+        </ListBox>
+      </Grid>
+    </Border>
+
+    <Grid>
+      <!-- DATA -->
+      <DockPanel Visibility="{Binding SelectedTab, Converter={x:Static vm:TabConverters.Is0}}">
+        <Border DockPanel.Dock="Top" Style="{StaticResource Toolbar}">
+          <Grid x:Name="DataToolbar">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel x:Name="DataToolbarLeft" Orientation="Horizontal">
+              <Button Style="{StaticResource ToolButton}" Command="{Binding LoadCommand}" ToolTip="Refresh (F5)"><c:AppIcon Kind="Refresh" /></Button>
+              <Button Style="{StaticResource ToolButton}" Command="{Binding CancelCommand}" Visibility="{Binding IsLoading, Converter={x:Static vm:Converters.Visible}}" ToolTip="Cancel">
+                <c:AppIcon Kind="StopCircleOutline" Foreground="{DynamicResource Danger}" />
+              </Button>
+              <Rectangle Style="{StaticResource VSep}" />
+              <StackPanel Orientation="Horizontal" Visibility="{Binding CanEdit, Converter={x:Static vm:Converters.Visible}}">
+                <Button Style="{StaticResource ToolButton}" Click="OnAddRow" ToolTip="Add row (Insert)"><c:AppIcon Kind="TablePlus" Foreground="{DynamicResource Success}" /></Button>
+                <Button Style="{StaticResource ToolButton}" Click="OnDuplicateRow" ToolTip="Duplicate row"><c:AppIcon Kind="ContentDuplicate" /></Button>
+                <Button Style="{StaticResource ToolButton}" Click="OnDeleteRows" ToolTip="Delete selected rows (Delete)"><c:AppIcon Kind="TableMinus" Foreground="{DynamicResource Danger}" /></Button>
+                <Button Style="{StaticResource ToolButton}" Click="OnSetNull" ToolTip="Set selected cells to NULL (Ctrl+0)"><TextBlock Text="NULL" FontSize="11" FontWeight="SemiBold" /></Button>
+                <Rectangle Style="{StaticResource VSep}" />
+              </StackPanel>
+              <Border Style="{StaticResource Chip}" Visibility="{Binding CanEdit, Converter={x:Static vm:Converters.Hidden}}" ToolTip="{Binding ReadOnlyReason}" Margin="2,0,6,0">
+                <c:Stack Orientation="Horizontal" Spacing="4"><c:AppIcon Kind="LockOutline" Width="12" Height="12" /><TextBlock Text="read-only" FontSize="11" Style="{StaticResource Dim}" /></c:Stack>
+              </Border>
+            </StackPanel>
+            <!-- labels sit inside the boxes so nothing overlaps when the window is narrow -->
+            <Grid x:Name="FilterBar" Grid.Column="1" Margin="4,0,4,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="*" MaxWidth="260" />
+              </Grid.ColumnDefinitions>
+              <TextBox x:Name="WhereBox" MinWidth="60" FontFamily="{StaticResource MonoFont}" FontSize="12.5" Padding="54,2,6,2" VerticalContentAlignment="Center"
+                       Text="{Binding WhereText, UpdateSourceTrigger=PropertyChanged}" PreviewKeyDown="OnWhereKeyDown"
+                       c:Placeholder.Text="status = 'paid' AND total > 100   (Enter)" />
+              <TextBlock Text="WHERE" Style="{StaticResource Faint}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False" />
+              <TextBox x:Name="OrderBox" Grid.Column="2" MinWidth="60" FontFamily="{StaticResource MonoFont}" FontSize="12.5" Padding="72,2,6,2" VerticalContentAlignment="Center"
+                       Text="{Binding OrderText, UpdateSourceTrigger=PropertyChanged}" PreviewKeyDown="OnWhereKeyDown"
+                       c:Placeholder.Text="click headers" />
+              <TextBlock Grid.Column="2" Text="ORDER BY" Style="{StaticResource Faint}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False" />
+            </Grid>
+            <StackPanel x:Name="DataToolbarRight" Grid.Column="2" Orientation="Horizontal">
+              <Button Style="{StaticResource ToolButton}" Command="{Binding ClearFilterCommand}" ToolTip="Clear filter and sort"><c:AppIcon Kind="FilterRemoveOutline" /></Button>
+              <Rectangle Style="{StaticResource VSep}" />
+              <Button Style="{StaticResource ToolButton}" Command="{Binding FirstPageCommand}" ToolTip="First page"><c:AppIcon Kind="PageFirst" /></Button>
+              <Button Style="{StaticResource ToolButton}" Command="{Binding PrevPageCommand}" ToolTip="Previous page"><c:AppIcon Kind="ChevronLeft" /></Button>
+              <TextBlock Text="{Binding RangeText}" VerticalAlignment="Center" FontSize="12" Margin="4,0,4,0" MinWidth="90" TextAlignment="Center" />
+              <Button Style="{StaticResource ToolButton}" Command="{Binding NextPageCommand}" IsEnabled="{Binding HasMore}" ToolTip="Next page"><c:AppIcon Kind="ChevronRight" /></Button>
+              <ComboBox SelectedItem="{Binding PageSize}" MinWidth="80" Margin="2,0,2,0" ToolTip="Rows per page">
+                <sys:Int32>100</sys:Int32>
+                <sys:Int32>500</sys:Int32>
+                <sys:Int32>1000</sys:Int32>
+                <sys:Int32>5000</sys:Int32>
+                <sys:Int32>10000</sys:Int32>
+                <sys:Int32>50000</sys:Int32>
+              </ComboBox>
+              <Button Style="{StaticResource ToolButton}" Command="{Binding CountCommand}" ToolTip="Exact row count">
+                <c:Stack Orientation="Horizontal" Spacing="4"><c:AppIcon Kind="Counter" Width="12" Height="12" /><TextBlock Text="{Binding CountText}" FontSize="12" /></c:Stack>
+              </Button>
+              <Button x:Name="ExportButton" Style="{StaticResource ToolButton}" ToolTip="Export this page" Click="OnExportMenu"><c:AppIcon Kind="Export" /></Button>
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource StatusBar}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <c:Stack Orientation="Horizontal" Spacing="6">
+              <ProgressBar IsIndeterminate="True" Width="40" MinWidth="40" Height="3" MinHeight="3" VerticalAlignment="Center" Visibility="{Binding IsLoading, Converter={x:Static vm:Converters.Visible}}" />
+              <TextBlock Text="{Binding StatusMessage}" FontSize="12" Style="{StaticResource Dim}" />
+            </c:Stack>
+            <Button Grid.Column="2" Style="{StaticResource LinkButton}" Command="{Binding OpenSqlInEditorCommand}" ToolTip="Open this query in a new editor tab">
+              <TextBlock Text="{Binding LastSql, Converter={x:Static vm:TabConverters.OneLine}}" FontSize="11.5" FontFamily="{StaticResource MonoFont}" MaxWidth="600" TextTrimming="CharacterEllipsis" />
+            </Button>
+          </Grid>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="0,1,0,0" Padding="8,4,8,4"
+                Visibility="{Binding HasChanges, Converter={x:Static vm:Converters.Visible}}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <c:Stack Orientation="Horizontal" Spacing="8">
+              <c:AppIcon Kind="PencilOutline" Foreground="{DynamicResource Accent}" />
+              <TextBlock Text="{Binding PendingChanges, StringFormat='{}{0} pending change(s) — nothing is written until you save'}" VerticalAlignment="Center" />
+            </c:Stack>
+            <c:Stack Grid.Column="2" Orientation="Horizontal" Spacing="6">
+              <Button Content="Discard" Command="{Binding DiscardChangesCommand}" />
+              <Button Content="Preview SQL" Command="{Binding PreviewChangesCommand}" />
+              <Button Style="{StaticResource PrimaryButton}" Command="{Binding SaveChangesCommand}" ToolTip="Ctrl+S">
+                <c:Stack Orientation="Horizontal" Spacing="6"><c:AppIcon Kind="ContentSave" Foreground="{DynamicResource OnAccent}" /><TextBlock Text="Save" Foreground="{DynamicResource OnAccent}" /></c:Stack>
+              </Button>
+            </c:Stack>
+          </Grid>
+        </Border>
+        <Border DockPanel.Dock="Top" Background="#22F26B6B" Padding="10,6,10,6" Visibility="{Binding Error, Converter={x:Static vm:Converters.VisibleIfSet}}">
+          <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto">
+            <TextBox Text="{Binding Error, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0" MinHeight="0"
+                     FontFamily="{StaticResource MonoFont}" FontSize="12.5" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" />
+          </ScrollViewer>
+        </Border>
+        <d:DataGridView x:Name="Grid" Source="{Binding DataSource}" />
+      </DockPanel>
+
+      <!-- STRUCTURE -->
+      <DockPanel Visibility="{Binding SelectedTab, Converter={x:Static vm:TabConverters.Is1}}">
+        <Border DockPanel.Dock="Top" Style="{StaticResource Toolbar}">
+          <StackPanel Orientation="Horizontal">
+            <ListBox Style="{StaticResource TabStripList}" ItemsSource="{Binding StructureTables}" SelectedItem="{Binding SelectedStructure}">
+              <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Header}" Margin="8,3,8,3" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+            <Button Style="{StaticResource ToolButton}" Command="{Binding LoadStructureCommand}" ToolTip="Refresh"><c:AppIcon Kind="Refresh" /></Button>
+          </StackPanel>
+        </Border>
+        <d:DataGridView x:Name="StructureGrid" Source="{Binding SelectedStructure.Source}" ShowTypesInHeader="False" />
+      </DockPanel>
+
+      <!-- DDL -->
+      <DockPanel Visibility="{Binding SelectedTab, Converter={x:Static vm:TabConverters.Is2}}">
+        <Border DockPanel.Dock="Top" Style="{StaticResource Toolbar}">
+          <StackPanel Orientation="Horizontal">
+            <Button Style="{StaticResource ToolButton}" Command="{Binding OpenDdlInEditorCommand}">
+              <c:Stack Orientation="Horizontal" Spacing="5"><c:AppIcon Kind="CodeTags" /><TextBlock Text="Open in editor" /></c:Stack>
+            </Button>
+            <Button Style="{StaticResource ToolButton}" Click="OnCopyDdl">
+              <c:Stack Orientation="Horizontal" Spacing="5"><c:AppIcon Kind="ContentCopy" /><TextBlock Text="Copy" /></c:Stack>
+            </Button>
+          </StackPanel>
+        </Border>
+        <c:SqlEditor x:Name="DdlEditor" IsReadOnly="True" />
+      </DockPanel>
+
+      <!-- MORE -->
+      <DockPanel Visibility="{Binding SelectedTab, Converter={x:Static vm:TabConverters.Is3}}">
+        <Border DockPanel.Dock="Top" Style="{StaticResource Toolbar}">
+          <ListBox Style="{StaticResource TabStripList}" ItemsSource="{Binding MoreTables}" SelectedItem="{Binding SelectedMore}">
+            <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Header}" Margin="8,3,8,3" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+        <d:DataGridView Source="{Binding SelectedMore.Source}" ShowTypesInHeader="False" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>
