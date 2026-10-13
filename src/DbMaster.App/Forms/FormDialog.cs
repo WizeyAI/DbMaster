@@ -17,9 +17,9 @@ public static class FormDialog
     {
         if (Dialogs.TestConfirmHandler != null) return await RunHeadlessAsync(form);
         var values = new FormValues();
-        var preview = new SqlEditor { IsReadOnly = !form.PreviewEditable, MinHeight = 120 };
+        var preview = new SqlEditor { IsReadOnly = !form.PreviewEditable };
         var error = new SelectableTextBlock { Classes = { "mono" }, Foreground = Icons.Brush("#F26B6B"), TextWrapping = TextWrapping.Wrap, IsVisible = false, FontSize = 12.5 };
-        var rows = new StackPanel { Spacing = 2, Margin = new Thickness(0, 0, 14, 0) };
+        var rows = new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 12, 0) };
         var visibility = new List<(FormField f, Control c)>();
         bool userEditedSql = false;
         bool touched = false; // validation messages wait until the user changes something or presses OK
@@ -158,31 +158,40 @@ public static class FormDialog
         Grid.SetColumn(bp, 2);
         buttons.Children.Add(bp);
 
-        var header = new StackPanel { Spacing = 2, Margin = new Thickness(0, 0, 0, 8) };
+        var header = new StackPanel { Spacing = 2, Margin = new Thickness(0, 0, 0, 6) };
         header.Children.Add(new TextBlock { Text = form.Title, Classes = { "h2" } });
         if (form.Subtitle != null) header.Children.Add(new TextBlock { Text = form.Subtitle, Classes = { "dim" }, TextWrapping = TextWrapping.Wrap });
 
-        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
+        // The fields take the flexible row and scroll when the window is short; the SQL keeps a fixed height (the
+        // divider resizes it), so it is never squeezed below its border by tall forms.
+        var layout = new Grid { RowDefinitions = new RowDefinitions($"Auto,*,Auto,{PreviewHeight.ToString(System.Globalization.CultureInfo.InvariantCulture)},Auto") };
+        layout.RowDefinitions[1].MinHeight = 60;
+        layout.RowDefinitions[3].MinHeight = 70;
         layout.Children.Add(header);
-        var formScroll = new ScrollViewer { Content = rows, MaxHeight = 420, Margin = new Thickness(0, 0, 0, 10) };
+        var formScroll = new ScrollViewer { Content = rows, Margin = new Thickness(0, 0, 0, 4) };
         Grid.SetRow(formScroll, 1);
         layout.Children.Add(formScroll);
-        var previewBox = new DockPanel();
         var previewLabel = new TextBlock { Text = form.PreviewLabel, Classes = { "section" } };
-        DockPanel.SetDock(previewLabel, Dock.Top);
-        previewBox.Children.Add(previewLabel);
-        previewBox.Children.Add(new Border { BorderThickness = new Thickness(1), BorderBrush = (IBrush?)Application.Current!.FindResource("BorderBrush"), CornerRadius = new CornerRadius(6), ClipToBounds = true, Child = preview });
-        Grid.SetRow(previewBox, 2);
-        layout.Children.Add(previewBox);
-        Grid.SetRow(error, 3);
+        // a thin line above the label that can be dragged to give the SQL more or less room
+        var divider = new GridSplitter { ResizeDirection = GridResizeDirection.Rows, ResizeBehavior = GridResizeBehavior.PreviousAndNext, Height = 6, VerticalAlignment = VerticalAlignment.Top };
+        var labelRow = new Panel { Children = { previewLabel, divider } };
+        Grid.SetRow(labelRow, 2);
+        layout.Children.Add(labelRow);
+        var previewFrame = new Border { BorderThickness = new Thickness(1), BorderBrush = (IBrush?)Application.Current!.FindResource("BorderBrush"), CornerRadius = new CornerRadius(4), ClipToBounds = true, Child = preview };
+        Grid.SetRow(previewFrame, 3);
+        layout.Children.Add(previewFrame);
+        error.Margin = new Thickness(0, 6, 0, 0);
+        Grid.SetRow(error, 4);
         layout.Children.Add(error);
 
         var w = new Window
         {
-            Title = form.Title, Width = form.Width, Height = Math.Min(800, 350 + form.Fields.Count * 58), MinHeight = 400, MinWidth = 480,
+            Title = form.Title, Width = form.Width, SizeToContent = SizeToContent.Height, MaxHeight = Dialogs.MaxDialogHeight(), MinHeight = 320, MinWidth = 480,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
-            Content = Services.Dialogs.Shell(layout, buttons, new Thickness(24, 20, 24, 14)),
+            Content = Services.Dialogs.Shell(layout, buttons, new Thickness(16, 12, 16, 10)),
         };
+        // grow to fit the form once, then stay put: a validation message must not make the window jump
+        w.Opened += (_, _) => Dispatcher.UIThread.Post(() => w.SizeToContent = SizeToContent.Manual, DispatcherPriority.Background);
         bool success = false;
         cancel.Click += (_, _) => w.Close();
         openEditor.Click += (_, _) => { form.Target.Profile.ToString(); MainHolder.Main?.OpenQuery(form.Target.Profile, form.Database ?? form.Target.Database, preview.Text); w.Close(); };
@@ -207,7 +216,9 @@ public static class FormDialog
                     if (form.AfterSuccess != null) await form.AfterSuccess(values);
                     return;
                 }
-                var r = await DdlExecutor.ExecuteAsync(form.Target.Server, form.Database ?? form.Target.Database, preview.Text);
+                var target = form.Database ?? form.Target.Database;
+                var script = preview.Text;
+                var r = await Task.Run(() => DdlExecutor.ExecuteAsync(form.Target.Server, target, script));
                 ok.IsEnabled = true;
                 if (!r.Success)
                 {
@@ -283,9 +294,12 @@ public static class FormDialog
     public static Action<DdlForm, FormValues>? HeadlessValues { get; set; }
     public static string? LastHeadlessSql { get; private set; }
 
+    /// <summary>Initial height of the SQL box at the bottom of every form.</summary>
+    internal const double PreviewHeight = 150;
+
     private static Control Labeled(string label, Control input, string? help)
     {
-        var p = new StackPanel { Spacing = 3, Margin = new Thickness(0, 4, 0, 0) };
+        var p = new StackPanel { Spacing = 2, Margin = new Thickness(0, 2, 0, 0) };
         p.Children.Add(new TextBlock { Text = label, Classes = { "dim" }, FontSize = 12 });
         p.Children.Add(input);
         if (help != null) p.Children.Add(Hint(help));

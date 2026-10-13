@@ -381,11 +381,11 @@ public sealed class ExplainView : UserControl
     private readonly StackPanel _tiles = new() { Orientation = Orientation.Horizontal };
     private readonly StackPanel _insights = new() { Spacing = 4 };
     private readonly Border _insightsCard;
-    private readonly StackPanel _details = new() { Spacing = 2, Margin = new Thickness(12, 10) };
+    private readonly StackPanel _details = new() { Spacing = 2, Margin = new Thickness(10, 6) };
     private readonly ContentControl _main = new();
     private readonly ComboBox _runs = new() { MinWidth = 190 };
     private readonly ComboBox _compareWith = new() { MinWidth = 190 };
-    private readonly TextBlock _error = new() { Foreground = Icons.Brush("#F26B6B"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(14, 6) };
+    private readonly TextBlock _error = new() { Foreground = Icons.Brush("#F26B6B"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 4) };
     private readonly ScrollViewer _treeScroll;
     private readonly TabStrip _tabs;
 
@@ -409,7 +409,7 @@ public sealed class ExplainView : UserControl
             Ui.Sep(),
             Ui.Tool(MaterialIconKind.FitToScreenOutline, null, () => _graph.Fit(), "Fit graph"));
 
-        var head = new DockPanel { Margin = new Thickness(14, 10, 14, 6) };
+        var head = new DockPanel { Margin = new Thickness(10, 6, 10, 4) };
         var tabsHost = new Border { Child = tabs, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(tabsHost, Dock.Right);
         head.Children.Add(tabsHost);
@@ -417,7 +417,7 @@ public sealed class ExplainView : UserControl
 
         _insightsCard = new Border
         {
-            Classes = { "card" }, Margin = new Thickness(14, 0, 14, 8), Padding = new Thickness(12, 8), IsVisible = false,
+            Classes = { "card" }, Margin = new Thickness(10, 0, 10, 6), Padding = new Thickness(10, 5), IsVisible = false,
             Child = new DockPanel { Children = { new Material.Icons.Avalonia.MaterialIcon { Kind = MaterialIconKind.LightbulbOnOutline, Width = 18, Height = 18, Foreground = Icons.Brush("#F5B547"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 10, 0) }, _insights } },
         };
 

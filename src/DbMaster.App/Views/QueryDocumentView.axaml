@@ -89,7 +89,7 @@
               <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:ResultTabViewModel">
-                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="10,6">
+                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,4">
                     <c:AppIcon Kind="TableLarge" Classes="sm" Foreground="{DynamicResource TextDim}" />
                     <TextBlock Text="{Binding Title}" FontSize="12.5" />
                     <TextBlock Text="{Binding Summary}" FontSize="11.5" Classes="faint" />
@@ -151,7 +151,7 @@
           <ListBox Classes="flat" ItemsSource="{Binding Messages}" IsVisible="{Binding ShowMessages}" Background="{DynamicResource Bg1}">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:MessageVm">
-                <Grid ColumnDefinitions="Auto,Auto,*" Margin="10,5">
+                <Grid ColumnDefinitions="Auto,Auto,*" Margin="8,3">
                   <TextBlock Text="{Binding Time}" Classes="faint" FontSize="11.5" Margin="0,1,10,0" />
                   <c:AppIcon Grid.Column="1" Kind="{Binding Icon}" Foreground="{Binding IconBrush}" Classes="sm" Margin="0,1,8,0" VerticalAlignment="Top" />
                   <StackPanel Grid.Column="2">

@@ -17,16 +17,16 @@
         </StackPanel>
       </StackPanel>
       <UniformGrid Columns="2" HorizontalAlignment="Center">
-        <Button Classes="tool" Margin="4" Padding="14,10" Command="{Binding NewConnectionCommand}" HorizontalAlignment="Stretch">
+        <Button Classes="tool" Margin="3" Padding="12,6" Command="{Binding NewConnectionCommand}" HorizontalAlignment="Stretch">
           <StackPanel Orientation="Horizontal" Spacing="8"><c:AppIcon Kind="PowerPlug" Foreground="{DynamicResource Accent}" /><TextBlock Text="New connection" /><TextBlock Text="Ctrl+Shift+N" Classes="faint" FontSize="11" VerticalAlignment="Center" /></StackPanel>
         </Button>
-        <Button Classes="tool" Margin="4" Padding="14,10" Command="{Binding NewQueryTabCommand}" HorizontalAlignment="Stretch">
+        <Button Classes="tool" Margin="3" Padding="12,6" Command="{Binding NewQueryTabCommand}" HorizontalAlignment="Stretch">
           <StackPanel Orientation="Horizontal" Spacing="8"><c:AppIcon Kind="CodeTags" Foreground="{DynamicResource Accent}" /><TextBlock Text="New query" /><TextBlock Text="Ctrl+T" Classes="faint" FontSize="11" VerticalAlignment="Center" /></StackPanel>
         </Button>
-        <Button Classes="tool" Margin="4" Padding="14,10" Command="{Binding OpenPaletteCommand}" HorizontalAlignment="Stretch">
+        <Button Classes="tool" Margin="3" Padding="12,6" Command="{Binding OpenPaletteCommand}" HorizontalAlignment="Stretch">
           <StackPanel Orientation="Horizontal" Spacing="8"><c:AppIcon Kind="Magnify" Foreground="{DynamicResource Accent}" /><TextBlock Text="Go to anything" /><TextBlock Text="Ctrl+K" Classes="faint" FontSize="11" VerticalAlignment="Center" /></StackPanel>
         </Button>
-        <Button Classes="tool" Margin="4" Padding="14,10" Command="{Binding OpenFileCommand}" HorizontalAlignment="Stretch">
+        <Button Classes="tool" Margin="3" Padding="12,6" Command="{Binding OpenFileCommand}" HorizontalAlignment="Stretch">
           <StackPanel Orientation="Horizontal" Spacing="8"><c:AppIcon Kind="FolderOpen" Foreground="{DynamicResource Accent}" /><TextBlock Text="Open SQL file" /><TextBlock Text="Ctrl+O" Classes="faint" FontSize="11" VerticalAlignment="Center" /></StackPanel>
         </Button>
       </UniformGrid>

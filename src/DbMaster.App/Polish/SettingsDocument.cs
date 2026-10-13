@@ -63,16 +63,16 @@ public sealed class SettingsView : UserControl
     public SettingsView()
     {
         Background = Ui.Res("Bg0");
-        var nav = new ListBox { Classes = { "flat", "tree" }, Width = 250, ItemsSource = SettingsViewModel.Sections };
+        var nav = new ListBox { Classes = { "flat", "tree" }, Width = 220, ItemsSource = SettingsViewModel.Sections };
         nav.ItemTemplate = new FuncDataTemplate<SettingsSection>((s, _) => new StackPanel
         {
-            Orientation = Orientation.Horizontal, Spacing = 9, Margin = new Thickness(12, 0),
+            Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(10, 0),
             Children = { new AppIcon { Kind = s?.Icon ?? MaterialIconKind.Circle, Width = 16, Height = 16 }, new TextBlock { Text = s?.Title, VerticalAlignment = VerticalAlignment.Center } },
         });
         nav.SelectionChanged += (_, _) => { if (_vm != null && nav.SelectedItem is SettingsSection s) { _vm.Section = s; Show(); } };
         AutomationPropertiesHelper.Name(nav, "Settings sections");
         // Windows 11 Settings layout: navigation on the window background, pages of cards beside it
-        var navBox = new Border { Padding = new Thickness(8, 16, 0, 0), Child = nav };
+        var navBox = new Border { Padding = new Thickness(4, 10, 0, 0), Child = nav };
         var root = new DockPanel();
         DockPanel.SetDock(navBox, Dock.Left);
         root.Children.Add(navBox);
@@ -104,8 +104,8 @@ public sealed class SettingsView : UserControl
     public void Show()
     {
         var vm = _vm!;
-        var page = new StackPanel { Spacing = 4, Margin = new Thickness(28, 18, 28, 28), MaxWidth = 1000 };
-        page.Children.Add(new TextBlock { Text = vm.Section.Title, FontSize = 26, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 14) });
+        var page = new StackPanel { Spacing = 3, Margin = new Thickness(20, 12, 20, 20), MaxWidth = 1000 };
+        page.Children.Add(new TextBlock { Text = vm.Section.Title, FontSize = 20, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
         switch (vm.Section.Key)
         {
             case "appearance": Appearance(page, vm); break;
@@ -137,11 +137,11 @@ public sealed class SettingsView : UserControl
         return new Border
         {
             Background = Ui.Res("Bg1"), BorderBrush = Ui.Res("BorderBrush"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(16, 10), MinHeight = 62, Child = g,
+            Padding = new Thickness(12, 6), MinHeight = 44, Child = g,
         };
     }
 
-    private static Control Header(string text) => new TextBlock { Text = text, FontSize = 14, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 18, 0, 6) };
+    private static Control Header(string text) => new TextBlock { Text = text, FontSize = 14, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 12, 0, 4) };
 
     private static ToggleSwitch Toggle(bool value, Action<bool> set)
     {

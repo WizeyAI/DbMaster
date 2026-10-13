@@ -58,7 +58,7 @@ public sealed class TasksDocumentView : UserControl
             var open = new Button { Classes = { "tool" }, Content = new AppIcon { Kind = MaterialIconKind.FolderOpen }, [!Button.CommandProperty] = new Binding("OpenCommand"), [!IsVisibleProperty] = new Binding("HasResult") };
             ToolTip.SetTip(open, "Open folder");
             var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { cancel, open } };
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(12, 8) };
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(10, 5) };
             g.Children.Add(new StackPanel { Spacing = 1, Children = { title, status, bar, state } });
             Grid.SetColumn(right, 1);
             g.Children.Add(right);

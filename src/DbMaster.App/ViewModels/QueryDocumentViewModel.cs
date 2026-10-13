@@ -115,7 +115,9 @@ public sealed partial class QueryDocumentViewModel : DocumentViewModel
     {
         Icon = MaterialIconKind.CodeTags;
         Title = "Query";
-        _clock = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Background, (_, _) => ElapsedText = QuerySession.Fmt(_runClock.Elapsed));
+        // only ticks while a query runs (the constructor taking a handler would start it right away)
+        _clock = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(100) };
+        _clock.Tick += (_, _) => ElapsedText = QuerySession.Fmt(_runClock.Elapsed);
         Results.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasOutput));
         Messages.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasOutput));
     }

@@ -50,7 +50,8 @@ public class EditingUiTests
         {
             var (vm, w, shop, target) = await Boot(ThemeVariant.Dark);
             var customers = await new CatalogService(target.Server, target.Database).ResolveRelationAsync("shop", "customers");
-            await vm.OpenTableAsync(target, customers!);
+            // earlier tests' updates move rows in heap order, so the customers used here may not be on the first page
+            await vm.OpenTableAsync(target, customers!, "id <= 10");
             var doc = Assert.IsAssignableFrom<TableDocumentViewModel>(vm.ActiveDocument);
             await WaitFor(() => doc.DataSource != null && !doc.IsLoading);
             Assert.True(doc.CanEdit);
@@ -58,7 +59,7 @@ public class EditingUiTests
             int nameCol = src.Columns.ToList().FindIndex(c => c.Name == "name");
             int emailCol = src.Columns.ToList().FindIndex(c => c.Name == "email");
             int idCol = src.Columns.ToList().FindIndex(c => c.Name == "id");
-            // rows come in heap order, which earlier tests' updates may have changed: find customers by id
+            // find customers by id, not by position
             int RowOf(string id) => Enumerable.Range(0, src.RowCount).First(i => src.GetCell(i, idCol) == id);
             src.SetCell(RowOf("1"), nameCol, "Edited Name");
             var added = doc.AddRow(0);

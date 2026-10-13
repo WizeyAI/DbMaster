@@ -286,7 +286,7 @@ public sealed class ImportDocumentView : UserControl
         Grid.SetColumn(importBtn, 1);
         actions.Children.Add(importBtn);
 
-        var head = new StackPanel { Margin = new Thickness(14, 10), Spacing = 2, Children =
+        var head = new StackPanel { Margin = new Thickness(10, 6), Spacing = 2, Children =
         {
             new TextBlock { Text = "SOURCE", Classes = { "section" }, Margin = new Thickness(0, 0, 0, 4) }, source,
             new TextBlock { Text = "TARGET", Classes = { "section" } }, target, err, actions,

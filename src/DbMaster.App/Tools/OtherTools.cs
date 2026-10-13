@@ -152,8 +152,8 @@ public sealed class NotifyConsoleView : UserControl
             Ui.Tool(MaterialIconKind.Send, "Notify", () => _ = vm.SendAsync()),
             Ui.Sep(),
             Ui.Tool(MaterialIconKind.DeleteSweepOutline, "Clear", vm.Clear));
-        var error = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), Margin = new Thickness(14, 4), [!TextBlock.TextProperty] = new Avalonia.Data.Binding(nameof(NotifyConsoleViewModel.Error)), [!IsVisibleProperty] = new Avalonia.Data.Binding(nameof(NotifyConsoleViewModel.Error)) { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
-        var chipsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(14, 8), Children = { new TextBlock { Text = "Listening", Classes = { "section" }, VerticalAlignment = VerticalAlignment.Center }, _chips } };
+        var error = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), Margin = new Thickness(10, 3), [!TextBlock.TextProperty] = new Avalonia.Data.Binding(nameof(NotifyConsoleViewModel.Error)), [!IsVisibleProperty] = new Avalonia.Data.Binding(nameof(NotifyConsoleViewModel.Error)) { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
+        var chipsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(10, 5), Children = { new TextBlock { Text = "Listening", Classes = { "section" }, VerticalAlignment = VerticalAlignment.Center }, _chips } };
         var top = new StackPanel { Children = { bar, error, chipsRow } };
         var root = new DockPanel();
         DockPanel.SetDock(top, Dock.Top);
@@ -228,7 +228,7 @@ public sealed partial class MockDataViewModel : DocumentViewModel
 public sealed class MockDataView : UserControl
 {
     private MockDataViewModel? _vm;
-    private readonly StackPanel _rows = new() { Spacing = 3, Margin = new Thickness(14, 6) };
+    private readonly StackPanel _rows = new() { Spacing = 3, Margin = new Thickness(10, 4) };
     private readonly DataGridView _preview = new();
 
     public MockDataView() => Background = Ui.Res("Bg0");
@@ -260,8 +260,8 @@ public sealed class MockDataView : UserControl
             Ui.Tool(MaterialIconKind.Refresh, "Preview", vm.RefreshPreview),
             Ui.Primary("Generate", vm.Generate, MaterialIconKind.Creation),
             Ui.Label("Rows load with COPY in one transaction; foreign keys use existing parent rows.", "faint"));
-        var error = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), Margin = new Thickness(14, 4), [!TextBlock.TextProperty] = new Avalonia.Data.Binding(nameof(MockDataViewModel.Error)), [!IsVisibleProperty] = new Avalonia.Data.Binding(nameof(MockDataViewModel.Error)) { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
-        var head = new Grid { ColumnDefinitions = new ColumnDefinitions("180,160,170,70,90,90,*"), Margin = new Thickness(14, 8, 14, 0) };
+        var error = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), Margin = new Thickness(10, 3), [!TextBlock.TextProperty] = new Avalonia.Data.Binding(nameof(MockDataViewModel.Error)), [!IsVisibleProperty] = new Avalonia.Data.Binding(nameof(MockDataViewModel.Error)) { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
+        var head = new Grid { ColumnDefinitions = new ColumnDefinitions("180,160,170,70,90,90,*"), Margin = new Thickness(10, 5, 10, 0) };
         string[] titles = { "Column", "Type", "Generator", "Null %", "Min", "Max", "Note" };
         for (int i = 0; i < titles.Length; i++) { var t = new TextBlock { Text = titles[i], Classes = { "section" } }; Grid.SetColumn(t, i); head.Children.Add(t); }
         var planPane = new DockPanel();
@@ -270,7 +270,7 @@ public sealed class MockDataView : UserControl
         planPane.Children.Add(top);
         planPane.Children.Add(new ScrollViewer { Content = _rows });
         var previewPane = new DockPanel();
-        var pt = new TextBlock { Text = "Preview (first 25 rows for this seed)", Classes = { "section" }, Margin = new Thickness(14, 6) };
+        var pt = new TextBlock { Text = "Preview (first 25 rows for this seed)", Classes = { "section" }, Margin = new Thickness(10, 4) };
         DockPanel.SetDock(pt, Dock.Top);
         previewPane.Children.Add(pt);
         previewPane.Children.Add(_preview);
@@ -401,7 +401,7 @@ public sealed class LargeObjectsView : UserControl
             Ui.Tool(MaterialIconKind.FileImportOutline, "Import file…", () => _ = _vm?.ImportAsync()),
             Ui.Tool(MaterialIconKind.FileExportOutline, "Export…", () => { if (Current() is uint o) _ = _vm?.ExportAsync(o); }),
             Ui.Tool(MaterialIconKind.DeleteOutline, "Delete", () => { if (Current() is uint o) _ = _vm?.UnlinkAsync(o); }));
-        var error = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), Margin = new Thickness(14, 4), [!TextBlock.TextProperty] = new Avalonia.Data.Binding(nameof(LargeObjectsViewModel.Error)), [!IsVisibleProperty] = new Avalonia.Data.Binding(nameof(LargeObjectsViewModel.Error)) { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
+        var error = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), Margin = new Thickness(10, 3), [!TextBlock.TextProperty] = new Avalonia.Data.Binding(nameof(LargeObjectsViewModel.Error)), [!IsVisibleProperty] = new Avalonia.Data.Binding(nameof(LargeObjectsViewModel.Error)) { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
         var top = new StackPanel { Children = { bar, error } };
         var root = new DockPanel();
         DockPanel.SetDock(top, Dock.Top);

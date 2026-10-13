@@ -267,8 +267,12 @@ public partial class TableDocumentViewModel : DocumentViewModel
         StatusMessage = "Saving…";
         try
         {
-            await using var conn = await Target.Server.OpenConnectionAsync(Target.Database);
-            var r = await ChangeSet.ApplyAsync(conn, sql);
+            // off the UI thread: opening a fresh pooled connection (TLS, password hashing) must not freeze the window
+            var r = await Task.Run(async () =>
+            {
+                await using var conn = await Target.Server.OpenConnectionAsync(Target.Database);
+                return await ChangeSet.ApplyAsync(conn, sql);
+            });
             if (!r.Success)
             {
                 Error = $"Nothing was saved. Statement {r.Statement + 1} failed:\n{r.Error}";

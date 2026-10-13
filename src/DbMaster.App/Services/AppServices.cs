@@ -60,44 +60,47 @@ public sealed class ServerRegistry
     public Task<ServerSession?> OpenAsync(ConnectionProfile profile, CancellationToken ct = default)
     {
         if (_open.TryGetValue(profile.Id, out var s)) return Task.FromResult<ServerSession?>(s);
-        return _opening.GetOrAdd(profile.Id, _ => OpenCoreAsync(profile, ct));
+        lock (_opening)
+        {
+            if (_opening.TryGetValue(profile.Id, out var pending)) return pending;
+            // on the thread pool: decrypting the password, resolving the host and the TLS / authentication handshake
+            // run synchronously in part, and must not hold up the window (prompts marshal themselves to the UI thread)
+            var task = Task.Run(() => OpenCoreAsync(profile, ct));
+            _opening[profile.Id] = task;
+            // forget the attempt once it ends (even if it already has), so the next call tries again
+            task.ContinueWith(_ => _opening.TryRemove(new KeyValuePair<string, Task<ServerSession?>>(profile.Id, task)), TaskScheduler.Default);
+            return task;
+        }
     }
 
     private async Task<ServerSession?> OpenCoreAsync(ConnectionProfile profile, CancellationToken ct)
     {
-        try
+        string? password = SecretProtector.Unprotect(profile.PasswordProtected);
+        string? sshSecret = null;
+        if (profile.Ssh.Enabled && profile.Ssh.SecretProtected == null && profile.Ssh.Auth == SshAuthMethod.Password)
         {
-            string? password = SecretProtector.Unprotect(profile.PasswordProtected);
-            string? sshSecret = null;
-            if (profile.Ssh.Enabled && profile.Ssh.SecretProtected == null && profile.Ssh.Auth == SshAuthMethod.Password)
-            {
-                sshSecret = await Dialogs.PromptAsync("SSH password", $"Password for {profile.Ssh.User}@{profile.Ssh.Host}", "", isPassword: true).ConfigureAwait(false);
-                if (sshSecret == null) return null;
-            }
-            for (int attempt = 0; ; attempt++)
-            {
-                try
-                {
-                    // Context-free on purpose: the task is shared by every caller that asks for this profile while it
-                    // opens, so its continuation must not depend on the first caller's synchronization context.
-                    var session = await ServerSession.OpenAsync(profile, password, sshSecret, ct).ConfigureAwait(false);
-                    _open[profile.Id] = session;
-                    profile.LastUsedUtc = DateTime.UtcNow;
-                    Avalonia.Threading.Dispatcher.UIThread.Post(() => AppServices.Connections.Save());
-                    Changed?.Invoke(profile.Id);
-                    return session;
-                }
-                catch (Exception ex) when (IsAuthFailure(ex) && attempt < 3)
-                {
-                    var msg = attempt == 0 && password == null ? $"Password for {profile.Username}@{profile.Host}" : "Authentication failed. Try again:";
-                    password = await Dialogs.PromptAsync("Connect to " + profile.Name, msg, "", isPassword: true).ConfigureAwait(false);
-                    if (password == null) return null;
-                }
-            }
+            sshSecret = await Dialogs.PromptAsync("SSH password", $"Password for {profile.Ssh.User}@{profile.Ssh.Host}", "", isPassword: true).ConfigureAwait(false);
+            if (sshSecret == null) return null;
         }
-        finally
+        for (int attempt = 0; ; attempt++)
         {
-            _opening.TryRemove(profile.Id, out _);
+            try
+            {
+                // Context-free on purpose: the task is shared by every caller that asks for this profile while it
+                // opens, so its continuation must not depend on the first caller's synchronization context.
+                var session = await ServerSession.OpenAsync(profile, password, sshSecret, ct).ConfigureAwait(false);
+                _open[profile.Id] = session;
+                profile.LastUsedUtc = DateTime.UtcNow;
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => AppServices.Connections.Save());
+                Changed?.Invoke(profile.Id);
+                return session;
+            }
+            catch (Exception ex) when (IsAuthFailure(ex) && attempt < 3)
+            {
+                var msg = attempt == 0 && password == null ? $"Password for {profile.Username}@{profile.Host}" : "Authentication failed. Try again:";
+                password = await Dialogs.PromptAsync("Connect to " + profile.Name, msg, "", isPassword: true).ConfigureAwait(false);
+                if (password == null) return null;
+            }
         }
     }
 
@@ -192,8 +195,10 @@ public sealed class SchemaCacheRegistry
 
     private async Task<SchemaCache> LoadAsync(Entry e, int version)
     {
-        // off the caller's context: the result is shared by every tab and tool that asks for it
-        var c = await SchemaCache.LoadAsync(e.Server, e.Database).ConfigureAwait(false);
+        // On the thread pool, not just off the caller's context: a reload is usually started from the UI thread (a
+        // query tab attaching, DDL), and with an idle pooled connection and buffered rows Npgsql completes
+        // synchronously, so mapping thousands of catalog rows would otherwise run on the UI thread and freeze it.
+        var c = await Task.Run(() => SchemaCache.LoadAsync(e.Server, e.Database)).ConfigureAwait(false);
         lock (e)
         {
             if (version != e.Version) return c; // a newer reload was started; it decides what is current
@@ -224,7 +229,7 @@ public sealed class SchemaCacheRegistry
         {
             var current = e.Current;
             if (current == null || !e.Pending.IsCompleted) return false;
-            var fp = await SchemaCache.FingerprintAsync(e.Server, e.Database).ConfigureAwait(false);
+            var fp = await Task.Run(() => SchemaCache.FingerprintAsync(e.Server, e.Database)).ConfigureAwait(false);
             e.LastChecked = Environment.TickCount64;
             if (fp == current.Fingerprint) return false;
             StartLoad(e);

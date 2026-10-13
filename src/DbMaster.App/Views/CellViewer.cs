@@ -66,7 +66,7 @@ public static class CellViewer
         bottom.Children.Add(copy);
         bottom.Children.Add(close);
         bottom.Children.Add(save);
-        var root = new DockPanel { Margin = new Thickness(14) };
+        var root = new DockPanel { Margin = new Thickness(10) };
         DockPanel.SetDock(top, Dock.Top);
         DockPanel.SetDock(bottom, Dock.Bottom);
         root.Children.Add(top);
