@@ -1,0 +1,7 @@
+<Application x:Class="DbMaster.Wpf.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnMainWindowClose">
+  <!-- Resources (Windows 11 theme, palette, app styles) are added in App.OnStartup: the theme first, so the
+       density styles in Services/Appearance.cs can build on it. -->
+</Application>
