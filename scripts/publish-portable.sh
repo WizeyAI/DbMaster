@@ -5,7 +5,7 @@ RUNTIME="${1:-win-x64}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/artifacts/DbMaster-$RUNTIME"
 rm -rf "$OUT" "$OUT.zip"
-dotnet publish "$ROOT/src/DbMaster.App/DbMaster.App.csproj" -c Release -r "$RUNTIME" --self-contained true \
+dotnet publish "$ROOT/src/DbMaster.Wpf/DbMaster.Wpf.csproj" -c Release -r "$RUNTIME" --self-contained true \
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true \
   -p:DebugType=none -o "$OUT"
 mkdir -p "$OUT/DbMaster.Data" && touch "$OUT/DbMaster.Data/.portable"

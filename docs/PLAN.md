@@ -46,16 +46,16 @@ The stack was switched from the original Tauri proposal to C#/.NET at the owner'
 | Layer | Choice | Why |
 |---|---|---|
 | Runtime | **.NET 10 (LTS)**, self-contained single-file `win-x64` | No runtime to install; copy the folder and run. |
-| UI | **Avalonia 12** with the Fluent theme | Native-feeling Windows UI, GPU-rendered (Skia), fast startup. Unlike WPF it also runs headless, so the UI is covered by automated tests and screenshots in CI. |
+| UI | **WPF** with the built-in Windows 11 theme (made denser) | Native Windows UI with hardware-accelerated rendering. It replaced Avalonia, which was too slow and unreliable in day-to-day use. |
 | MVVM | CommunityToolkit.Mvvm | Source-generated properties and commands, zero reflection cost. |
 | PostgreSQL driver | **Npgsql 10** | Best-in-class driver: binary COPY, cancellation via cancel request, notices, LISTEN/NOTIFY, SCRAM, SSL, Kerberos/SSPI. |
 | SSH tunnels | SSH.NET | Pure managed, local port forwarding. |
 | Secrets | DPAPI (`ProtectedData`, CurrentUser) | Saved passwords are encrypted for the Windows user; a copied portable folder cannot be decrypted by another account. |
-| SQL editor | AvaloniaEdit + TextMate SQL grammar | Syntax highlighting, folding, search/replace, rectangular selection; custom completion, error squiggles and statement highlighting. |
+| SQL editor | AvalonEdit + a built-in PostgreSQL highlighting definition | Syntax highlighting, search/replace, rectangular selection; custom completion, error squiggles and statement highlighting. |
 | Results grid | **Custom canvas-drawn grid** (`DataGridView`) | Draws only visible cells with cached text layouts; ~1 ms per frame when scrolling cached rows and ~10 ms for a full page of new rows at 1,000,000 rows. |
-| Icons | Material.Icons.Avalonia | 7,000 vector icons, no image assets. |
+| Icons | FluentIcons.WPF (Fluent System Icons) | Windows 11 icon set as font glyphs, no image assets. |
 | Local storage | JSON files (`System.Text.Json`) + JSON-lines history | No native SQLite dependency in the portable build. |
-| Tests | xUnit v3, Avalonia.Headless, real PostgreSQL | Core logic against a live server; UI flows rendered headless with screenshots. |
+| Tests | xUnit v3, real PostgreSQL | Core logic against a live server. |
 
 ### Portable layout
 
@@ -76,9 +76,9 @@ If the folder is read-only (for example under Program Files), data falls back to
 ## 4. Architecture
 
 ```
-┌──────────────────────────── Avalonia UI (DbMaster.App) ─────────────────────────────┐
+┌────────────────────────────── WPF UI (DbMaster.Wpf) ────────────────────────────────┐
 │  MainWindow · Explorer (virtualized flat tree) · Documents (kept alive) · Palette    │
-│  SqlEditor (AvaloniaEdit) · DataGridView (canvas) · Dialogs · Toasts                 │
+│  SqlEditor (AvalonEdit) · DataGridView (custom-drawn) · Dialogs · Toasts             │
 │  ViewModels (MVVM) ── never block: every database call is awaited off the UI thread  │
 └──────────────▲──────────────────────────────────────────────────────▲────────────────┘
                │ async calls, CancellationToken                       │ batched row streams
@@ -347,10 +347,10 @@ A usable daily driver exists after Phase 1 (about 6 weeks). Full "A to Z" lands 
 
 ## 12. Decisions taken
 
-1. **Stack:** C# / .NET 10 with Avalonia 12 and Npgsql (owner's choice).
+1. **Stack:** C# / .NET 10 with WPF and Npgsql (owner's choice; the UI moved from Avalonia to WPF).
 2. **Distribution:** portable folder, no installer for now.
 3. **Grid:** custom canvas grid (built in Phase 0/1, benchmarked in tests).
-4. **Editor:** AvaloniaEdit with TextMate grammar and custom completion.
+4. **Editor:** AvalonEdit with a PostgreSQL highlighting definition and custom completion.
 5. **Delivery:** all phases, one commit per phase.
 
 ## Sources consulted

@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root "artifacts\DbMaster-$Runtime"
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
-dotnet publish "$root\src\DbMaster.App\DbMaster.App.csproj" -c $Configuration -r $Runtime --self-contained true `
+dotnet publish "$root\src\DbMaster.Wpf\DbMaster.Wpf.csproj" -c $Configuration -r $Runtime --self-contained true `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
   -p:DebugType=none -p:PublishReadyToRun=false -o $out
 New-Item -ItemType File -Path (Join-Path $out "DbMaster.Data\.portable") -Force | Out-Null

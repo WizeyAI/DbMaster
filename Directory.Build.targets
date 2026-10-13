@@ -1,4 +1,0 @@
-<Project>
-  <!-- Disable Avalonia build-time usage statistics (outbound call on every compile). -->
-  <Target Name="AvaloniaStats" />
-</Project>

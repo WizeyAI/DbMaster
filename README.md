@@ -2,7 +2,7 @@
 
 A fast, lightweight PostgreSQL manager for Windows. Portable: unzip and run, no installer.
 
-Built with C# / .NET 10, Avalonia 12 and Npgsql. The interface follows Windows 11: WinUI 3 control styles (FluentAvalonia) sized for a desktop tool rather than touch (24–26 px controls, 13 px text), Fluent System Icons, Segoe UI, the Windows accent colour, Mica behind the window chrome, and a classic menu bar. The full plan (features, architecture, phases) is in [docs/PLAN.md](docs/PLAN.md).
+Built with C# / .NET 10, WPF and Npgsql. The interface follows Windows 11: the built-in WPF Windows 11 theme, made denser for a desktop tool (compact controls, 13 px text), Fluent System Icons, Segoe UI, the Windows accent colour and a classic menu bar. The SQL editor is AvalonEdit. The results grid is drawn by hand, painting only the visible cells, so it stays fast with very large results. The full plan (features, architecture, phases) is in [docs/PLAN.md](docs/PLAN.md).
 
 ## What it does
 
@@ -31,7 +31,7 @@ Built with C# / .NET 10, Avalonia 12 and Npgsql. The interface follows Windows 1
 - **Date help in SQL:** after `created_at =`, `>=` or `BETWEEN`, completion offers "Pick date and time…" (a calendar that inserts a literal), "From Unix time…", `now()`, `current_date`, and ranges like `now() - interval '7 days'`. Integer columns that look like Unix time (`created_ts`, `epoch`…) get "Pick a date as Unix time…".
 - **Copy from the grid:** Ctrl+click column headers to pick columns that are not next to each other. Ctrl+click a cell instead to keep only the selected rows. Then right-click › Copy with headers, or press Ctrl+Shift+C. Copy as CSV, Markdown, HTML, JSON or INSERT works the same way.
 - **Split editor:** show two tabs side by side or stacked, move tabs between panes, and keep the layout across restarts.
-- **Make it yours:** light, dark or follow Windows; Windows accent colour or your own; Mica on or off; compact density; tabs that scroll (slim bar below them) or wrap onto rows; editor and grid fonts; NULL display; safety prompts; remappable shortcuts. Every setting applies immediately.
+- **Make it yours:** light, dark or follow Windows; Windows accent colour or your own; compact density; tabs that scroll (slim bar below them) or wrap onto rows; editor and grid fonts; NULL display; safety prompts; remappable shortcuts. Every setting applies immediately.
 
 ## Run it
 
@@ -39,11 +39,11 @@ Download or build the portable folder, then run `DbMaster.exe`. Settings, connec
 
 ## Build
 
-Requirements: .NET 10 SDK.
+Requirements: .NET 10 SDK. The app runs on Windows 10/11.
 
 ```powershell
 # run from source
-dotnet run --project src/DbMaster.App
+dotnet run --project src/DbMaster.Wpf
 
 # portable Windows build -> artifacts\DbMaster-win-x64\DbMaster.exe (+ .zip)
 ./scripts/publish-portable.ps1
@@ -54,12 +54,9 @@ From Linux or macOS the same portable Windows build can be produced with `./scri
 ## Test
 
 ```bash
-# Integration and UI tests use a real PostgreSQL (default: localhost, user postgres, trust auth)
+# Core integration tests use a real PostgreSQL (default: localhost, user postgres, trust auth)
 export DBMASTER_TEST_PG="host=127.0.0.1 port=5432 user=postgres password=secret"
-dotnet test
-
-# Save UI screenshots from the headless UI tests
-DBMASTER_SCREENSHOTS=./screenshots dotnet test
+dotnet test --project tests/DbMaster.Core.Tests
 ```
 
 ## Keyboard
