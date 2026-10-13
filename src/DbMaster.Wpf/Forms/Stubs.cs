@@ -15,6 +15,7 @@ public static partial class DdlActions
 public static class TransferActions
 {
     public static void Register() { }
+    public static void OpenTasks(MainViewModel main) { }
     public static Task<bool> ExportAsync(MainViewModel main, DbTarget t, List<DbObject> tables, string? query = null, string? queryName = null) => Task.FromResult(false);
 }
 
