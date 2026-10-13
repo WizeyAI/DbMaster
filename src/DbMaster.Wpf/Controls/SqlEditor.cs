@@ -6,6 +6,7 @@ public sealed class SqlEditor : System.Windows.Controls.UserControl
     public bool IsReadOnly { get; set; }
     public event EventHandler? RunStatementRequested;
     public event EventHandler? RunAllRequested;
+    public event EventHandler? TextChanged;
     public static void Prewarm() { }
-    private void Unused() { RunStatementRequested?.Invoke(this, EventArgs.Empty); RunAllRequested?.Invoke(this, EventArgs.Empty); }
+    private void Unused() { RunStatementRequested?.Invoke(this, EventArgs.Empty); RunAllRequested?.Invoke(this, EventArgs.Empty); TextChanged?.Invoke(this, EventArgs.Empty); }
 }
