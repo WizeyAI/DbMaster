@@ -26,7 +26,7 @@ public static class Ui
 
     public static Button Primary(string text, Action click, MaterialIconKind? icon = null)
     {
-        var b = new Button { Classes = { "primary" }, Content = icon is { } i ? IconText(i, text) : text, Padding = new Thickness(14, 5) };
+        var b = new Button { Classes = { "primary" }, Content = icon is { } i ? IconText(i, text) : text, Padding = new Thickness(12, 3, 12, 4) };
         b.Click += (_, _) => click();
         return b;
     }
@@ -56,11 +56,11 @@ public static class Ui
         sp.Children.Add(new TextBlock { Text = label, Classes = { "faint" }, FontSize = 11.5 });
         sp.Children.Add(new TextBlock { Text = value, FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = accent ?? Res("TextBrush") });
         if (sub != null) sp.Children.Add(new TextBlock { Text = sub, Classes = { "faint" }, FontSize = 11 });
-        return new Border { Classes = { "card" }, Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 8, 0), MinWidth = 120, Child = sp };
+        return new Border { Classes = { "card" }, Padding = new Thickness(10, 5), Margin = new Thickness(0, 0, 8, 0), MinWidth = 120, Child = sp };
     }
 
     public static Border Card(Control child, Thickness? margin = null) =>
-        new() { Classes = { "card" }, Padding = new Thickness(12, 10), Margin = margin ?? new Thickness(0), Child = child };
+        new() { Classes = { "card" }, Padding = new Thickness(10, 6), Margin = margin ?? new Thickness(0), Child = child };
 
     /// <summary>Two panes with a draggable splitter. Horizontal = side by side.</summary>
     public static Grid Split(Control first, Control second, bool horizontal, string sizes = "*,Auto,*")

@@ -124,7 +124,7 @@ public sealed class GridSurface : Control
         _headFace = new Typeface(family, FontStyle.Normal, FontWeight.SemiBold);
         var probe = new TextLayout("0000000000", _cellFace, _host.CellFontSize, Brushes.Black);
         _charW = probe.WidthIncludingTrailingWhitespace / 10.0;
-        RowHeight = Math.Round(_host.CellFontSize * (_host.Compact ? 1.65 : 1.95));
+        RowHeight = Math.Round(_host.CellFontSize * (_host.Compact ? 1.55 : 1.8));
         HeaderHeight = _host.ShowTypesInHeader ? Math.Round(RowHeight * 1.55) : RowHeight + 4;
         _metricsValid = true;
         RecomputeGutter();
@@ -926,7 +926,7 @@ public sealed class GridSurface : Control
         LogicalChildren.Add(_anchor);
         InvalidateArrange();
 
-        var panel = new ValueHelperPanel(col, current, canApply);
+        var panel = new ValueHelperPanel(col, current, canApply, framed: false);
         var fly = new Flyout { Content = panel, Placement = PlacementMode.BottomEdgeAlignedLeft, ShowMode = FlyoutShowMode.Standard };
         panel.Applied += v =>
         {

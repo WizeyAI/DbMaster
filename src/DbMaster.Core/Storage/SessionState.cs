@@ -28,4 +28,6 @@ public sealed class SessionState
     private static string PathOf => AppPaths.File("session.json");
     public static SessionState Load() => JsonStore.Load(PathOf, () => new SessionState());
     public void Save() => JsonStore.Save(PathOf, this);
+    public string ToJson() => JsonStore.Serialize(this);
+    public static void SaveJson(string json) => JsonStore.SaveText(PathOf, json);
 }

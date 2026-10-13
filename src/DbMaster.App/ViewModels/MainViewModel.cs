@@ -51,11 +51,12 @@ public sealed partial class MainViewModel : ObservableObject
             DispatcherTimer.RunOnce(() => Toasts.Remove(t), TimeSpan.FromSeconds(level == NotifyLevel.Error ? 8 : 4));
         };
         Documents.CollectionChanged += OnDocumentsChanged;
-        _autosave = new DispatcherTimer(TimeSpan.FromSeconds(10), DispatcherPriority.Background, (_, _) =>
+        _autosave = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(10) };
+        _autosave.Tick += (_, _) =>
         {
-            SaveSession();
+            SaveSession(inBackground: true);
             MemoryText = $"{GC.GetTotalMemory(false) / (1024 * 1024)} MB";
-        });
+        };
     }
 
     public void Start()
@@ -350,10 +351,32 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ------------------------------------------------------------------ session
 
-    public void SaveSession()
+    private string? _savedSession;
+    private Task _sessionWrite = Task.CompletedTask;
+
+    /// <summary>Writes the session now (on exit), after any autosave still in flight.</summary>
+    public void SaveSession() => SaveSession(inBackground: false);
+
+    /// <summary>
+    /// Autosave: nothing is written while the session is unchanged, and the file is written off the UI thread, so
+    /// a slow disk, a synced folder or an antivirus scan of the data folder never stalls the window.
+    /// </summary>
+    private void SaveSession(bool inBackground)
     {
-        try { CaptureSession().Save(); }
-        catch { /* never block on autosave */ }
+        try
+        {
+            var json = CaptureSession().ToJson();
+            if (json == _savedSession) return;
+            _savedSession = json;
+            if (inBackground)
+                _sessionWrite = _sessionWrite.ContinueWith(_ => { try { SessionState.SaveJson(json); } catch { _savedSession = null; /* write again next time */ } }, TaskScheduler.Default);
+            else
+            {
+                try { _sessionWrite.Wait(TimeSpan.FromSeconds(5)); } catch { /* the background write failed: write again below */ }
+                SessionState.SaveJson(json);
+            }
+        }
+        catch { _savedSession = null; /* never block on autosave */ }
     }
 
     /// <summary>Open tabs, split layout and expanded connections as they are now.</summary>

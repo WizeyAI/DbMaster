@@ -8,7 +8,7 @@
              x:DataType="vm:TableDocumentViewModel">
   <DockPanel Background="{DynamicResource Bg1}">
     <!-- Header -->
-    <Border DockPanel.Dock="Top" Classes="toolbar" Padding="12,6">
+    <Border DockPanel.Dock="Top" Classes="toolbar" Padding="8,3">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto">
         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <c:AppIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource Accent}" />
@@ -106,7 +106,7 @@
             </Button>
           </Grid>
         </Border>
-        <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="0,1,0,0" Padding="12,6" IsVisible="{Binding HasChanges}">
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="0,1,0,0" Padding="8,4" IsVisible="{Binding HasChanges}">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <c:AppIcon Kind="PencilOutline" Foreground="{DynamicResource Accent}" />
@@ -116,12 +116,12 @@
               <Button Content="Discard" Command="{Binding DiscardChangesCommand}" />
               <Button Content="Preview SQL" Command="{Binding PreviewChangesCommand}" />
               <Button Classes="primary" Command="{Binding SaveChangesCommand}" ToolTip.Tip="Ctrl+S">
-                <StackPanel Orientation="Horizontal" Spacing="6"><c:AppIcon Kind="ContentSave" Foreground="White" /><TextBlock Text="Save" Foreground="White" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6"><c:AppIcon Kind="ContentSave" Foreground="{DynamicResource OnAccent}" /><TextBlock Text="Save" Foreground="{DynamicResource OnAccent}" /></StackPanel>
               </Button>
             </StackPanel>
           </Grid>
         </Border>
-        <Border DockPanel.Dock="Top" Background="#22F26B6B" Padding="12,8" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border DockPanel.Dock="Top" Background="#22F26B6B" Padding="10,6" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
           <SelectableTextBlock Text="{Binding Error}" Classes="mono" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" FontSize="12.5" />
         </Border>
         <d:DataGridView x:Name="Grid" Source="{Binding DataSource}" />
@@ -133,7 +133,7 @@
           <StackPanel Orientation="Horizontal" Spacing="2" x:Name="StructureToolbar">
             <ListBox Classes="flat outtabs" ItemsSource="{Binding StructureTables}" SelectedItem="{Binding SelectedStructure}">
               <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-              <ListBox.ItemTemplate><DataTemplate x:DataType="vm:InfoTable"><TextBlock Text="{Binding Header}" Margin="10,5" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
+              <ListBox.ItemTemplate><DataTemplate x:DataType="vm:InfoTable"><TextBlock Text="{Binding Header}" Margin="8,3" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
             </ListBox>
             <Button Classes="tool" Command="{Binding LoadStructureCommand}" ToolTip.Tip="Refresh"><c:AppIcon Kind="Refresh" /></Button>
           </StackPanel>
@@ -161,7 +161,7 @@
         <Border DockPanel.Dock="Top" Classes="toolbar">
           <ListBox Classes="flat outtabs" ItemsSource="{Binding MoreTables}" SelectedItem="{Binding SelectedMore}">
             <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-            <ListBox.ItemTemplate><DataTemplate x:DataType="vm:InfoTable"><TextBlock Text="{Binding Header}" Margin="10,5" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
+            <ListBox.ItemTemplate><DataTemplate x:DataType="vm:InfoTable"><TextBlock Text="{Binding Header}" Margin="8,3" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
           </ListBox>
         </Border>
         <d:DataGridView Source="{Binding SelectedMore.Source}" ShowTypesInHeader="False" />

@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DbMaster.App.Services;
@@ -10,12 +9,12 @@ namespace DbMaster.App.ViewModels;
 
 /// <summary>
 /// The object explorer. The tree is kept as a flat list of visible rows (rendered by a virtualized ListBox),
-/// so expanding a schema with 10,000 tables costs one list insert instead of 10,000 visual tree items.
+/// so expanding a schema with 10,000 tables costs one list change instead of 10,000 visual tree items.
 /// </summary>
 public sealed partial class ExplorerViewModel : ObservableObject
 {
     public MainViewModel Main { get; }
-    public ObservableCollection<ExplorerNode> Visible { get; } = new();
+    public RangeObservableCollection<ExplorerNode> Visible { get; } = new();
     private readonly List<ExplorerNode> _roots = new();
 
     [ObservableProperty] private string _filter = "";
@@ -82,8 +81,7 @@ public sealed partial class ExplorerViewModel : ObservableObject
         {
             foreach (var r in _roots) AddFiltered(r, list, f);
         }
-        Visible.Clear();
-        foreach (var n in list) Visible.Add(n);
+        Visible.ReplaceAll(list);
     }
 
     private static void AddVisible(ExplorerNode n, List<ExplorerNode> list)
@@ -125,7 +123,7 @@ public sealed partial class ExplorerViewModel : ObservableObject
         if (i < 0) return;
         int j = i + 1;
         while (j < Visible.Count && Visible[j].Depth > node.Depth) j++;
-        for (int k = j - 1; k > i; k--) Visible.RemoveAt(k);
+        Visible.RemoveRange(i + 1, j - i - 1);
     }
 
     public async Task ExpandAsync(ExplorerNode node, bool reload = false)
@@ -167,7 +165,7 @@ public sealed partial class ExplorerViewModel : ObservableObject
         if (i < 0 || node.Children == null) return;
         var add = new List<ExplorerNode>();
         foreach (var c in node.Children) AddVisible(c, add);
-        for (int k = 0; k < add.Count; k++) Visible.Insert(i + 1 + k, add[k]);
+        Visible.InsertRange(i + 1, add);
     }
 
     public async Task RefreshAsync(ExplorerNode node)

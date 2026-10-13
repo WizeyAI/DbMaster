@@ -35,7 +35,7 @@ public sealed class TableDesignerView : UserControl
             return b;
         }
 
-        var top = new WrapPanel { Margin = new Thickness(12, 8), Orientation = Orientation.Horizontal };
+        var top = new WrapPanel { Margin = new Thickness(10, 5), Orientation = Orientation.Horizontal };
         top.Children.Add(Labeled("Schema", schema));
         top.Children.Add(Labeled("Table name", name));
         top.Children.Add(Labeled("Comment", comment));

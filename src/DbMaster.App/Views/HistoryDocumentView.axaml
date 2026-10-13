@@ -6,7 +6,7 @@
              x:Class="DbMaster.App.Views.HistoryDocumentView"
              x:DataType="vm:HistoryDocumentViewModel">
   <DockPanel Background="{DynamicResource Bg1}">
-    <Border DockPanel.Dock="Top" Classes="toolbar" Padding="10,6">
+    <Border DockPanel.Dock="Top" Classes="toolbar" Padding="8,3">
       <Grid ColumnDefinitions="*,Auto">
         <TextBox Classes="search" Text="{Binding Search}" PlaceholderText="Search history (all words must match)" MaxWidth="520" HorizontalAlignment="Left" Width="520" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
@@ -19,7 +19,7 @@
     <ListBox Classes="flat" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" DoubleTapped="OnDoubleTapped">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:HistoryItemVm">
-          <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,7">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,4">
             <c:AppIcon Kind="AlertCircle" Foreground="{DynamicResource Danger}" Classes="sm" IsVisible="{Binding Failed}" Margin="0,2,8,0" VerticalAlignment="Top" />
             <StackPanel Grid.Column="1" Spacing="2">
               <TextBlock Text="{Binding OneLine}" Classes="mono" FontSize="12.5" TextTrimming="CharacterEllipsis" />

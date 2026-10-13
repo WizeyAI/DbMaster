@@ -71,13 +71,13 @@ public static class Dialogs
     public static Control Shell(Control body, Control footer, Thickness? bodyPadding = null)
     {
         var g = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
-        var top = new Border { Background = (IBrush?)Application.Current!.FindResource("Bg1"), Padding = bodyPadding ?? new Thickness(24, 22, 24, 20), Child = body };
+        var top = new Border { Background = (IBrush?)Application.Current!.FindResource("Bg1"), Padding = bodyPadding ?? new Thickness(16, 14, 16, 12), Child = body };
         var bottom = new Border
         {
             Background = (IBrush?)Application.Current!.FindResource("Bg0"),
             BorderBrush = (IBrush?)Application.Current!.FindResource("BorderBrush"),
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(24, 16),
+            Padding = new Thickness(16, 10),
             Child = footer,
         };
         Grid.SetRow(bottom, 1);
@@ -86,13 +86,22 @@ public static class Dialogs
         return g;
     }
 
+    /// <summary>Tallest a dialog may grow when it sizes to its content: most of the owner's screen.</summary>
+    public static double MaxDialogHeight()
+    {
+        var owner = Owner;
+        var screen = owner?.Screens.ScreenFromWindow(owner) ?? owner?.Screens.Primary;
+        if (screen == null) return 760;
+        return Math.Max(400, screen.WorkingArea.Height / screen.Scaling * 0.9);
+    }
+
     /// <summary>Footer buttons: equal widths, primary last (right), as in Windows 11 dialogs.</summary>
     public static Control Buttons(params Button[] buttons)
     {
         var p = new Avalonia.Controls.Primitives.UniformGrid { Rows = 1, HorizontalAlignment = HorizontalAlignment.Right };
         foreach (var b in buttons)
         {
-            b.MinWidth = 120;
+            b.MinWidth = 88;
             b.HorizontalAlignment = HorizontalAlignment.Stretch;
             b.HorizontalContentAlignment = HorizontalAlignment.Center;
             b.Margin = new Thickness(8, 0, 0, 0);
@@ -108,7 +117,7 @@ public static class Dialogs
         {
             var ok = new Button { Content = okText, IsDefault = true, Classes = { danger ? "danger" : "primary" } };
             var cancel = new Button { Content = "Cancel", IsCancel = true };
-            var body = new StackPanel { Spacing = 8 };
+            var body = new StackPanel { Spacing = 6 };
             body.Children.Add(new TextBlock { Text = title, Classes = { "h2" } });
             body.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
             if (!string.IsNullOrEmpty(detail))
@@ -133,7 +142,7 @@ public static class Dialogs
         return OnUi(async () =>
         {
             var ok = new Button { Content = "OK", IsDefault = true, IsCancel = true, Classes = { "primary" } };
-            var body = new StackPanel { Spacing = 8 };
+            var body = new StackPanel { Spacing = 6 };
             var head = new TextBlock { Text = title, Classes = { "h2" } };
             if (error && Application.Current!.FindResource("Danger") is IBrush danger) head.Foreground = danger;
             body.Children.Add(head);
@@ -162,7 +171,7 @@ public static class Dialogs
             };
             var ok = new Button { Content = "OK", IsDefault = !multiline, Classes = { "primary" } };
             var cancel = new Button { Content = "Cancel", IsCancel = true };
-            var body = new StackPanel { Spacing = 8 };
+            var body = new StackPanel { Spacing = 6 };
             body.Children.Add(new TextBlock { Text = title, Classes = { "h2" } });
             body.Children.Add(new TextBlock { Text = label, Classes = { "dim" }, TextWrapping = TextWrapping.Wrap });
             body.Children.Add(box);
@@ -185,13 +194,13 @@ public static class Dialogs
             var copy = new Button { Content = "Copy" };
             var cancel = new Button { Content = "Cancel", IsCancel = true };
             var body = new DockPanel();
-            var head = new StackPanel { Spacing = 6, Margin = new Thickness(0, 0, 0, 10) };
+            var head = new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 0, 8) };
             head.Children.Add(new TextBlock { Text = title, Classes = { "h2" } });
             if (note != null) head.Children.Add(new TextBlock { Text = note, Classes = { "dim" }, TextWrapping = TextWrapping.Wrap });
             DockPanel.SetDock(head, Dock.Top);
             var buttons = Buttons(ok, copy, cancel);
             body.Children.Add(head);
-            body.Children.Add(new Border { BorderThickness = new Thickness(1), BorderBrush = (IBrush?)Application.Current!.FindResource("BorderBrush"), CornerRadius = new CornerRadius(6), ClipToBounds = true, Child = editor });
+            body.Children.Add(new Border { BorderThickness = new Thickness(1), BorderBrush = (IBrush?)Application.Current!.FindResource("BorderBrush"), CornerRadius = new CornerRadius(4), ClipToBounds = true, Child = editor });
             var w = new Window
             {
                 Title = title, Width = 760, Height = 520, MinWidth = 480, MinHeight = 300,

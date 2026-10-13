@@ -39,23 +39,27 @@ public sealed class ValueHelperPanel : Border
         : c.IsJson ? HelperKind.Json
         : HelperKind.None;
 
-    public ValueHelperPanel(GridColumn column, string? current, bool canApply = true, bool showNull = true)
+    /// <param name="framed">False inside a flyout, which draws its own surface and border.</param>
+    public ValueHelperPanel(GridColumn column, string? current, bool canApply = true, bool showNull = true, bool framed = true)
     {
         Kind = KindFor(column);
         _tk = Temporal.KindOf(column.TypeName, column.TypeOid);
-        Background = Ui("Bg1");
-        BorderBrush = Ui("BorderBrush");
-        BorderThickness = new Thickness(1);
-        CornerRadius = new CornerRadius(8);
-        Padding = new Thickness(14, 12);
+        if (framed)
+        {
+            Background = Ui("Bg1");
+            BorderBrush = Ui("BorderBrush");
+            BorderThickness = new Thickness(1);
+            CornerRadius = new CornerRadius(6);
+            Padding = new Thickness(10, 8);
+        }
         MinWidth = 300;
 
-        var root = new StackPanel { Spacing = 8 };
+        var root = new StackPanel { Spacing = 6 };
         root.Children.Add(new TextBlock { Text = $"{column.Name}  ·  {column.TypeName}", Classes = { "dim" }, FontSize = 12 });
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         Button Btn(string text, Action a, bool primary = false)
         {
-            var b = new Button { Content = text, Padding = new Thickness(10, 4) };
+            var b = new Button { Content = text, MinWidth = 64, HorizontalContentAlignment = HorizontalAlignment.Center };
             if (primary) b.Classes.Add("primary");
             b.Click += (_, _) => a();
             return b;
@@ -78,12 +82,19 @@ public sealed class ValueHelperPanel : Border
                 }
                 else if (Temporal.TryParse(current, out var v, out var off)) { start = v; startOffset = off; }
 
+                // calendar on the left, time, offset and Unix time beside it: short enough to fit under a cell
+                var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto") };
+                var fields = new StackPanel { Spacing = 6 };
                 if (kind != TemporalKind.Time)
                 {
-                    _calendar = new Calendar { SelectedDate = start.Date, DisplayDate = start.Date, HorizontalAlignment = HorizontalAlignment.Left };
+                    _calendar = new Calendar { SelectedDate = start.Date, DisplayDate = start.Date, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
                     _calendar.SelectedDatesChanged += (_, _) => Recompute(fromUnix: false);
-                    root.Children.Add(_calendar);
+                    body.Children.Add(_calendar);
+                    fields.Margin = new Thickness(12, 0, 0, 0);
                 }
+                Grid.SetColumn(fields, 1);
+                body.Children.Add(fields);
+                root.Children.Add(body);
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
                 if (kind != TemporalKind.Date)
                 {
@@ -97,18 +108,18 @@ public sealed class ValueHelperPanel : Border
                     OnText(_offset, () => Recompute(fromUnix: false));
                     row.Children.Add(Labeled("UTC offset", _offset));
                 }
-                if (row.Children.Count > 0) root.Children.Add(row);
+                if (row.Children.Count > 0) fields.Children.Add(row);
 
                 if (kind != TemporalKind.Time)
                 {
-                    var unixRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-                    _unix = new TextBox { Width = 170, PlaceholderText = "1700000000" };
+                    var unixRow = new StackPanel { Spacing = 6 };
+                    _unix = new TextBox { Width = 216, PlaceholderText = "1700000000" };
                     OnText(_unix, FromUnix);
                     _unit = new ComboBox { ItemsSource = new[] { "seconds", "milliseconds" }, SelectedIndex = Kind == HelperKind.UnixInteger && long.TryParse(current, out var e2) && Temporal.LooksLikeMilliseconds(e2) ? 1 : 0, Width = 140 };
                     _unit.SelectionChanged += (_, _) => Recompute(fromUnix: false);
-                    unixRow.Children.Add(Labeled(Kind == HelperKind.UnixInteger ? "Unix time (stored value)" : "Unix time (type or paste to convert)", _unix));
+                    unixRow.Children.Add(Labeled(Kind == HelperKind.UnixInteger ? "Unix time (stored value)" : "Unix time (type or paste)", _unix));
                     unixRow.Children.Add(Labeled("Unit", _unit));
-                    root.Children.Add(unixRow);
+                    fields.Children.Add(unixRow);
                 }
                 root.Children.Add(_preview);
                 buttons.Children.Add(Btn("Now", () => SetInstant(DateTime.Now)));

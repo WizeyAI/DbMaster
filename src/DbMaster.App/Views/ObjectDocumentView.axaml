@@ -7,7 +7,7 @@
              x:Class="DbMaster.App.Views.ObjectDocumentView"
              x:DataType="vm:ObjectDocumentViewModel">
   <DockPanel Background="{DynamicResource Bg1}">
-    <Border DockPanel.Dock="Top" Classes="toolbar" Padding="12,6">
+    <Border DockPanel.Dock="Top" Classes="toolbar" Padding="8,3">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <c:AppIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource Accent}" />
@@ -29,7 +29,7 @@
         </StackPanel>
       </Grid>
     </Border>
-    <Border DockPanel.Dock="Top" Background="#22F26B6B" Padding="12,8" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <Border DockPanel.Dock="Top" Background="#22F26B6B" Padding="10,6" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
       <SelectableTextBlock Text="{Binding Error}" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" />
     </Border>
     <!-- definition on top, details below; drag the divider to give either more room -->
@@ -40,7 +40,7 @@
         <Border DockPanel.Dock="Top" Classes="toolbar" BorderThickness="0,0,0,1">
           <ListBox Classes="flat outtabs" ItemsSource="{Binding Tables}" SelectedItem="{Binding SelectedTable}">
             <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-            <ListBox.ItemTemplate><DataTemplate x:DataType="vm:InfoTable"><TextBlock Text="{Binding Header}" Margin="10,5" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
+            <ListBox.ItemTemplate><DataTemplate x:DataType="vm:InfoTable"><TextBlock Text="{Binding Header}" Margin="8,3" FontSize="12.5" /></DataTemplate></ListBox.ItemTemplate>
           </ListBox>
         </Border>
         <d:DataGridView Source="{Binding SelectedTable.Source}" ShowTypesInHeader="False" />

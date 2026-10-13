@@ -39,4 +39,16 @@ public static class JsonStore
             JsonSerializer.Serialize(fs, value, Options);
         File.Move(tmp, path, true);
     }
+
+    /// <summary>Atomic save of JSON that was already serialized (see <see cref="Serialize{T}"/>).</summary>
+    public static void SaveText(string path, string json)
+    {
+        var dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        var tmp = path + ".tmp";
+        File.WriteAllText(tmp, json);
+        File.Move(tmp, path, true);
+    }
+
+    public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Options);
 }

@@ -159,7 +159,7 @@ public sealed class QueryBuilderView : UserControl
 
         var design = new StackPanel
         {
-            Margin = new Thickness(14, 0, 14, 14),
+            Margin = new Thickness(10, 0, 10, 10),
             Children =
             {
                 Section("Joins", _joins),

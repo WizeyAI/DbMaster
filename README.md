@@ -2,7 +2,7 @@
 
 A fast, lightweight PostgreSQL manager for Windows. Portable: unzip and run, no installer.
 
-Built with C# / .NET 10, Avalonia 12 and Npgsql. The interface follows Windows 11: WinUI 3 control styles (FluentAvalonia), Fluent System Icons, Segoe UI, the Windows accent colour, Mica behind the window chrome, and a classic menu bar. The full plan (features, architecture, phases) is in [docs/PLAN.md](docs/PLAN.md).
+Built with C# / .NET 10, Avalonia 12 and Npgsql. The interface follows Windows 11: WinUI 3 control styles (FluentAvalonia) sized for a desktop tool rather than touch (24–26 px controls, 13 px text), Fluent System Icons, Segoe UI, the Windows accent colour, Mica behind the window chrome, and a classic menu bar. The full plan (features, architecture, phases) is in [docs/PLAN.md](docs/PLAN.md).
 
 ## What it does
 

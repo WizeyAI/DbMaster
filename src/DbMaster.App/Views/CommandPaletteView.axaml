@@ -8,7 +8,7 @@
   <Panel Background="#30000000" PointerPressed="OnBackdropPressed">
     <Border Classes="card" Width="640" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,70,0,0" Padding="0" BoxShadow="0 16 48 0 #60000000" PointerPressed="OnCardPressed">
       <DockPanel MaxHeight="520">
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="14,10">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="10,6">
           <c:AppIcon Kind="Magnify" Foreground="{DynamicResource TextFaint}" Width="18" Height="18" />
           <TextBox x:Name="Input" Grid.Column="1" Text="{Binding Query}" PlaceholderText="{Binding Placeholder}" BorderThickness="0" Background="Transparent" FontSize="15" Margin="8,0,0,0" KeyDown="OnInputKeyDown" />
         </Grid>

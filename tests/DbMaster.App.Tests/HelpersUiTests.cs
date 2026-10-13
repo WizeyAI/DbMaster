@@ -85,6 +85,14 @@ public class HelpersUiTests
             Assert.Equal("2023-11-15 01:13:20+03:00", helper.Result); // Unix time shown in the chosen offset
             await WaitFor(() => true);
             Shots.Save(w, "value-helper-timestamp.png");
+            // calendar and fields side by side, none of them cut off by the flyout or the window
+            var presenter = helper.FindAncestorOfType<FlyoutPresenter>()!;
+            foreach (var box in helper.GetVisualDescendants().OfType<TextBox>())
+            {
+                var right = box.TranslatePoint(new Point(box.Bounds.Width, 0), presenter)!.Value.X;
+                Assert.True(right <= presenter.Bounds.Width, $"a helper field ends at {right}, outside the flyout ({presenter.Bounds.Width})");
+            }
+            Assert.True(helper.Bounds.Height < 480, $"helper is {helper.Bounds.Height}px tall");
             helper.SetDateTime(new DateTime(2026, 10, 11, 8, 30, 0), "+03:00");
             helper.ApplyResult();
             Assert.Equal("2026-10-11 08:30:00+03:00", doc.DataSource!.GetCell(0, col));

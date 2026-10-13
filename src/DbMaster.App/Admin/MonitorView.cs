@@ -57,7 +57,7 @@ public sealed class MonitorView : UserControl
         var filter = new TextBox { Classes = { "search" }, Width = 220, PlaceholderText = "Filter rows", [!TextBox.TextProperty] = new Binding("QuickFilter"), [!IsVisibleProperty] = new Binding("IsGridPage") };
         var title = new TextBlock { Classes = { "h2" }, VerticalAlignment = VerticalAlignment.Center, [!TextBlock.TextProperty] = new Binding("SelectedPage.Title") };
         var status = new TextBlock { Classes = { "faint" }, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, [!TextBlock.TextProperty] = new Binding("PageStatus"), [!IsVisibleProperty] = new Binding("IsGridPage") };
-        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"), Margin = new Thickness(14, 8) };
+        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"), Margin = new Thickness(10, 5) };
         header.Children.Add(title);
         _pageTools.Margin = new Thickness(16, 0, 0, 0);
         Grid.SetColumn(_pageTools, 1);
@@ -66,7 +66,7 @@ public sealed class MonitorView : UserControl
         Grid.SetColumn(right, 3);
         header.Children.Add(right);
 
-        var error = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(14, 0, 14, 8), [!TextBlock.TextProperty] = new Binding("PageError"), [!IsVisibleProperty] = new Binding("PageError") { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
+        var error = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 0, 10, 6), [!TextBlock.TextProperty] = new Binding("PageError"), [!IsVisibleProperty] = new Binding("PageError") { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
 
         // dashboard
         var tiles = new ItemsControl { [!ItemsControl.ItemsSourceProperty] = new Binding("Tiles") };
@@ -77,7 +77,7 @@ public sealed class MonitorView : UserControl
             var warnIcon = new AppIcon { Kind = MaterialIconKind.AlertCircleOutline, Foreground = Icons.Brush("#F5B547"), Width = 16, Height = 16, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, [!IsVisibleProperty] = new Binding("Warn") };
             return new Border
             {
-                Classes = { "card" }, Margin = new Thickness(5), Padding = new Thickness(14, 10),
+                Classes = { "card" }, Margin = new Thickness(5), Padding = new Thickness(10, 6),
                 Child = new StackPanel { Spacing = 2, Children =
                 {
                     new TextBlock { Text = t?.Title, Classes = { "dim" }, FontSize = 12 },
@@ -115,7 +115,7 @@ public sealed class MonitorView : UserControl
         // logs
         var logFiles = new ComboBox { MinWidth = 300, [!ItemsControl.ItemsSourceProperty] = new Binding("LogFiles"), [!SelectingItemsControl.SelectedItemProperty] = new Binding("LogFile") };
         var logText = new TextBox { IsReadOnly = true, AcceptsReturn = true, Classes = { "mono" }, FontSize = 12, TextWrapping = TextWrapping.NoWrap, [!TextBox.TextProperty] = new Binding("LogText") };
-        var logs = new DockPanel { Margin = new Thickness(14, 0, 14, 14), [!IsVisibleProperty] = new Binding("IsLogs") };
+        var logs = new DockPanel { Margin = new Thickness(10, 0, 10, 10), [!IsVisibleProperty] = new Binding("IsLogs") };
         var logBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(0, 0, 0, 8), Children = { logFiles, new Button { Content = "Reload", [!Button.CommandProperty] = new Binding("LoadLogCommand") } } };
         DockPanel.SetDock(logBar, Dock.Top);
         logs.Children.Add(logBar);

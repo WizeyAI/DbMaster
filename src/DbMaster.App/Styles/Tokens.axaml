@@ -30,6 +30,8 @@
       <Color x:Key="InsertedColor">#1B3A20</Color>
       <Color x:Key="DeletedColor">#442326</Color>
       <Color x:Key="HoverColor">#323232</Color>
+      <!-- text on accent / danger fills: Windows uses dark text on the light accent of dark mode -->
+      <Color x:Key="OnAccentColor">#000000</Color>
     </ResourceDictionary>
     <ResourceDictionary x:Key="Light">
       <Color x:Key="ThemeForegroundColor">#1B1B1B</Color>
@@ -60,6 +62,7 @@
       <Color x:Key="InsertedColor">#DFF6DD</Color>
       <Color x:Key="DeletedColor">#FDE7E9</Color>
       <Color x:Key="HoverColor">#F0F0F0</Color>
+      <Color x:Key="OnAccentColor">#FFFFFF</Color>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
@@ -80,6 +83,29 @@
   <SolidColorBrush x:Key="Success" Color="{DynamicResource SuccessColor}" />
   <SolidColorBrush x:Key="Hover" Color="{DynamicResource HoverColor}" />
   <SolidColorBrush x:Key="Selection" Color="{DynamicResource SelectionColor}" />
+  <SolidColorBrush x:Key="OnAccent" Color="{DynamicResource OnAccentColor}" />
+
+  <!-- Desktop density. The WinUI theme is sized for touch (32px fields and buttons, 40px list rows, 14px text);
+       a Windows desktop tool uses about 24-26px controls and 13px text. These keys override the theme's own. -->
+  <x:Double x:Key="ControlContentThemeFontSize">13</x:Double>
+  <x:Double x:Key="TextControlThemeMinHeight">26</x:Double>
+  <Thickness x:Key="TextControlThemePadding">8,3,6,4</Thickness>
+  <x:Double x:Key="ComboBoxMinHeight">26</x:Double>
+  <Thickness x:Key="ComboBoxPadding">10,3,0,4</Thickness>
+  <Thickness x:Key="ComboBoxEditableTextPadding">9,3,30,4</Thickness>
+  <Thickness x:Key="ComboBoxItemThemePadding">10,3,10,4</Thickness>
+  <x:Double x:Key="ListViewItemMinHeight">26</x:Double>
+  <Thickness x:Key="MenuFlyoutItemThemePadding">10,4,10,5</Thickness>
+  <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">10,4,10,5</Thickness>
+  <x:Double x:Key="MenuBarHeight">28</x:Double>
+  <x:Double x:Key="CheckBoxHeight">24</x:Double>
+  <Thickness x:Key="CheckBoxPadding">6,3,6,0</Thickness>
+  <x:Double x:Key="TabItemMinHeight">30</x:Double>
+  <x:Double x:Key="TabItemHeaderFontSize">13</x:Double>
+  <Thickness x:Key="TabItemHeaderMargin">10,0,10,0</Thickness>
+  <Thickness x:Key="ToolTipBorderPadding">8,4,8,5</Thickness>
+  <!-- WinUI caps flyouts at 456px, which clips the value helper (calendar beside its time and Unix fields) -->
+  <x:Double x:Key="FlyoutThemeMaxWidth">800</x:Double>
 
   <!-- Keys the SQL editor component (AvaloniaEdit) expects from Avalonia's Fluent theme, mapped to our tokens. -->
   <Color x:Key="ThemeBackgroundColor">#00000000</Color>

@@ -222,13 +222,13 @@ public sealed class SchemaCompareView : UserControl
         }, "Swap source and target");
         var pickers = new StackPanel { Spacing = 2, Children = { new EndpointPicker(vm.Source), new EndpointPicker(vm.Target) } };
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0), Children = { compare, swap } };
-        var header = new DockPanel { Margin = new Thickness(14, 10) };
+        var header = new DockPanel { Margin = new Thickness(10, 6) };
         DockPanel.SetDock(actions, Dock.Right);
         header.Children.Add(actions);
         header.Children.Add(pickers);
 
-        var summary = new TextBlock { Classes = { "dim" }, Margin = new Thickness(14, 0, 14, 6), TextWrapping = TextWrapping.Wrap, [!TextBlock.TextProperty] = new Binding(nameof(SchemaCompareViewModel.Summary)) };
-        var error = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), Margin = new Thickness(14, 0, 14, 6), TextWrapping = TextWrapping.Wrap, [!TextBlock.TextProperty] = new Binding(nameof(SchemaCompareViewModel.Error)), [!IsVisibleProperty] = new Binding(nameof(SchemaCompareViewModel.Error)) { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
+        var summary = new TextBlock { Classes = { "dim" }, Margin = new Thickness(10, 0, 10, 4), TextWrapping = TextWrapping.Wrap, [!TextBlock.TextProperty] = new Binding(nameof(SchemaCompareViewModel.Summary)) };
+        var error = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), Margin = new Thickness(10, 0, 10, 4), TextWrapping = TextWrapping.Wrap, [!TextBlock.TextProperty] = new Binding(nameof(SchemaCompareViewModel.Error)), [!IsVisibleProperty] = new Binding(nameof(SchemaCompareViewModel.Error)) { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
 
         // left: list of differences
         var list = new ListBox { Classes = { "flat" }, [!ItemsControl.ItemsSourceProperty] = new Binding(nameof(SchemaCompareViewModel.Items)), [!SelectingItemsControl.SelectedItemProperty] = new Binding(nameof(SchemaCompareViewModel.Selected)) };
@@ -449,13 +449,13 @@ public sealed class DataCompareView : UserControl
         var compare = Ui.Primary("Compare", () => _ = vm.CompareAsync(), MaterialIconKind.TableEye);
         var pickers = new StackPanel { Spacing = 2, Children = { new EndpointPicker(vm.Source), new EndpointPicker(vm.Target) } };
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0), Children = { keys, compare } };
-        var header = new DockPanel { Margin = new Thickness(14, 10) };
+        var header = new DockPanel { Margin = new Thickness(10, 6) };
         DockPanel.SetDock(actions, Dock.Right);
         header.Children.Add(actions);
         header.Children.Add(pickers);
-        var progress = new TextBlock { Classes = { "dim" }, Margin = new Thickness(14, 0, 14, 6), [!TextBlock.TextProperty] = new Binding(nameof(DataCompareViewModel.ProgressText)) };
-        var error = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), Margin = new Thickness(14, 0, 14, 6), TextWrapping = TextWrapping.Wrap, [!TextBlock.TextProperty] = new Binding(nameof(DataCompareViewModel.Error)), [!IsVisibleProperty] = new Binding(nameof(DataCompareViewModel.Error)) { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
-        var tilesHost = new ScrollViewer { Content = _tiles, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Margin = new Thickness(14, 0, 14, 8) };
+        var progress = new TextBlock { Classes = { "dim" }, Margin = new Thickness(10, 0, 10, 4), [!TextBlock.TextProperty] = new Binding(nameof(DataCompareViewModel.ProgressText)) };
+        var error = new SelectableTextBlock { Foreground = Icons.Brush("#F26B6B"), Margin = new Thickness(10, 0, 10, 4), TextWrapping = TextWrapping.Wrap, [!TextBlock.TextProperty] = new Binding(nameof(DataCompareViewModel.Error)), [!IsVisibleProperty] = new Binding(nameof(DataCompareViewModel.Error)) { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull } };
+        var tilesHost = new ScrollViewer { Content = _tiles, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Margin = new Thickness(10, 0, 10, 6) };
 
         CheckBox Opt(string text, string path) => new() { Content = new TextBlock { Text = text }, [!ToggleButton.IsCheckedProperty] = new Binding(path), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0) };
         var show = new ComboBox { ItemsSource = DataCompareViewModel.ShowOptions, [!SelectingItemsControl.SelectedItemProperty] = new Binding(nameof(DataCompareViewModel.Show)), MinWidth = 140 };

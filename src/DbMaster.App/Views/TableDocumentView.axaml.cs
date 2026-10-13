@@ -13,9 +13,12 @@ public partial class TableDocumentView : UserControl
     public TableDocumentView()
     {
         InitializeComponent();
-        // WHERE / ORDER BY move to their own line when the window is too narrow to fit them beside the buttons
+        // WHERE / ORDER BY move to their own line when the window is too narrow to fit them beside the buttons.
+        // Size changes of the bar and of the button groups beside it are enough (LayoutUpdated would run this after
+        // every layout pass anywhere in the window, once per open table tab).
         DataToolbar.SizeChanged += (_, _) => LayoutFilterBar();
-        DataToolbar.LayoutUpdated += (_, _) => LayoutFilterBar();
+        foreach (var c in DataToolbar.Children.OfType<Control>().Where(c => c != FilterBar))
+            c.SizeChanged += (_, _) => LayoutFilterBar();
         Grid.HeaderClicked += (_, e) =>
         {
             var vm = Vm;

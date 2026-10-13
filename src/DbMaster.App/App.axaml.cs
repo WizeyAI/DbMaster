@@ -18,6 +18,9 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             AppServices.Init();
+            Controls.SqlEditor.Prewarm();
+            // the first History tab or palette search would otherwise parse the whole history file on the UI thread
+            _ = Task.Run(() => { try { AppServices.History.All(); } catch { /* read again when opened */ } });
             MainViewModel.ApplyTheme();
             Features.Register();
             var vm = new MainViewModel();

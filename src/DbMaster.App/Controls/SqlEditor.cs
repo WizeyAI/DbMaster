@@ -26,8 +26,28 @@ public sealed class SqlEditor : UserControl
 {
     private readonly TextEditor _editor;
     private TextMate.Installation? _tm;
-    private RegistryOptions? _registry;
     private ThemeVariant? _themeApplied;
+
+    // Grammar registries are shared: building one reads every bundled grammar's manifest (about 12 ms per editor,
+    // and every table tab, query tab and form has an editor).
+    private static readonly Lazy<RegistryOptions> DarkRegistry = new(() => new RegistryOptions(ThemeName.DarkPlus));
+    private static readonly Lazy<RegistryOptions> LightRegistry = new(() => new RegistryOptions(ThemeName.LightPlus));
+
+    /// <summary>
+    /// Loads the SQL grammar and the highlighting engine on a background thread at startup, so the first editor
+    /// (first query or table tab) does not stall the window for the one-time load.
+    /// </summary>
+    public static void Prewarm() => Task.Run(() =>
+    {
+        try
+        {
+            var options = DarkRegistry.Value;
+            _ = LightRegistry.Value;
+            var grammar = new TextMateSharp.Registry.Registry(options).LoadGrammar(options.GetScopeByLanguageId("sql"));
+            grammar?.TokenizeLine("select a, 'x' from t where b = 1 -- warm up");
+        }
+        catch { /* the editor loads it again when it needs it */ }
+    });
     private CompletionWindow? _completion;
     private readonly Avalonia.Controls.Primitives.Popup _picker;
 
@@ -74,7 +94,7 @@ public sealed class SqlEditor : UserControl
         _editor.TextArea.TextView.BackgroundRenderers.Add(_markers);
         _editor.TextArea.TextEntered += OnTextEntered;
         _editor.TextArea.TextEntering += OnTextEntering;
-        _editor.TextArea.Caret.PositionChanged += (_, _) => { _statement.Update(); CaretMoved?.Invoke(this, EventArgs.Empty); };
+        _editor.TextArea.Caret.PositionChanged += (_, _) => { _statement.RequestUpdate(); CaretMoved?.Invoke(this, EventArgs.Empty); };
         _editor.Document.TextChanged += (_, _) => { _markers.Clear(); TextChanged?.Invoke(this, EventArgs.Empty); };
         _editor.AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         _picker = new Avalonia.Controls.Primitives.Popup
@@ -187,13 +207,13 @@ public sealed class SqlEditor : UserControl
         if (_themeApplied == variant && _tm != null) return;
         _themeApplied = variant;
         bool dark = variant == ThemeVariant.Dark;
-        _registry = new RegistryOptions(dark ? ThemeName.DarkPlus : ThemeName.LightPlus);
+        var registry = (dark ? DarkRegistry : LightRegistry).Value;
         if (_tm == null)
         {
-            _tm = AvaloniaEdit.TextMate.TextMate.InstallTextMate(_editor, _registry);
-            _tm.SetGrammar(_registry.GetScopeByLanguageId("sql"));
+            _tm = AvaloniaEdit.TextMate.TextMate.InstallTextMate(_editor, registry);
+            _tm.SetGrammar(registry.GetScopeByLanguageId("sql"));
         }
-        else _tm.SetTheme(_registry.LoadTheme(dark ? ThemeName.DarkPlus : ThemeName.LightPlus));
+        else _tm.SetTheme(registry.GetDefaultTheme());
         _editor.Background = this.FindResource("Bg1") as IBrush ?? Brushes.Transparent;
         _editor.LineNumbersForeground = this.FindResource("TextFaint") as IBrush ?? Brushes.Gray;
         _editor.TextArea.SelectionBrush = new SolidColorBrush(dark ? Color.Parse("#264F78") : Color.Parse("#ADD6FF"));
@@ -438,6 +458,9 @@ public sealed class SqlEditor : UserControl
         return text.Count(c => c == '\'') % 2 == 1;
     }
 
+    /// <summary>The open completion window (for tests).</summary>
+    internal CompletionWindow? Completion => _completion;
+
     /// <summary>Labels in the open completion list (empty when closed).</summary>
     public IReadOnlyList<string> CompletionLabels => _completion?.CompletionList.CompletionData.Select(d => d.Text).ToList() ?? new List<string>();
 
@@ -601,8 +624,20 @@ public sealed class SqlEditor : UserControl
         private (int start, int end) _range = (-1, -1);
         private DateTime _flashUntil;
         private (int, int) _flash;
+        private bool _pending;
         public IBrush Brush { get; set; } = new SolidColorBrush(Color.FromArgb(24, 79, 140, 255));
         public KnownLayer Layer => KnownLayer.Background;
+
+        /// <summary>
+        /// Recomputes once the pending input is handled: finding the statement splits the whole script, which
+        /// should happen once per burst of typing or arrow keys, not on every caret move.
+        /// </summary>
+        public void RequestUpdate()
+        {
+            if (_pending) return;
+            _pending = true;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => { _pending = false; Update(); }, Avalonia.Threading.DispatcherPriority.Background);
+        }
 
         public void Update()
         {
