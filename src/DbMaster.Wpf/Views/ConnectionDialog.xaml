@@ -1,0 +1,178 @@
+<Window x:Class="DbMaster.Wpf.Views.ConnectionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:DbMaster.Wpf.ViewModels"
+        xmlns:c="clr-namespace:DbMaster.Wpf.Controls"
+        Title="{Binding Title}" Width="600" Height="560" MinWidth="520" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Window.Resources>
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextDim}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,6,0,2" />
+    </Style>
+    <Style x:Key="Browse" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Content" Value="Browse…" />
+      <Setter Property="Margin" Value="6,0,0,0" />
+      <Setter Property="Command" Value="{Binding BrowseCommand}" />
+    </Style>
+  </Window.Resources>
+  <Window.InputBindings>
+    <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
+    <KeyBinding Key="Return" Modifiers="Control" Command="{Binding SaveCommand}" />
+  </Window.InputBindings>
+  <DockPanel Background="{DynamicResource Bg1}">
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Bg0}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,10,16,10">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Button Command="{Binding TestCommand}" IsEnabled="{Binding IsTesting, Converter={x:Static vm:Converters.Not}}">
+          <c:Stack Orientation="Horizontal" Spacing="6"><c:AppIcon Kind="LanConnect" /><TextBlock Text="Test connection" /></c:Stack>
+        </Button>
+        <c:Stack Grid.Column="1" Orientation="Horizontal" Margin="12,0,12,0" VerticalAlignment="Center" Spacing="6">
+          <ProgressBar IsIndeterminate="True" Width="40" MinWidth="40" Height="3" MinHeight="3" VerticalAlignment="Center" Visibility="{Binding IsTesting, Converter={x:Static vm:Converters.Visible}}" />
+          <c:AppIcon Kind="CheckCircle" Foreground="{DynamicResource Success}" Visibility="{Binding TestOk, Converter={x:Static vm:Converters.Visible}}" />
+          <TextBlock Text="{Binding TestResult}" TextWrapping="Wrap" MaxWidth="300" FontSize="12" VerticalAlignment="Center"
+                     Foreground="{Binding TestOk, Converter={x:Static vm:Converters.FalseToDanger}}" />
+        </c:Stack>
+        <UniformGrid Grid.Column="2" Rows="1">
+          <Button Content="Save" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsDefault="True" MinWidth="88" HorizontalContentAlignment="Center" />
+          <Button Content="Cancel" Command="{Binding CancelCommand}" MinWidth="88" Margin="8,0,0,0" HorizontalContentAlignment="Center" />
+        </UniformGrid>
+      </Grid>
+    </Border>
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Validation}" Style="{StaticResource Error}" TextWrapping="Wrap" Margin="14,0,14,4"
+               Visibility="{Binding Validation, Converter={x:Static vm:Converters.VisibleIfSet}}" />
+    <TabControl Margin="14,8,14,0" Background="Transparent" BorderThickness="0,1,0,0" Padding="0,4,0,0">
+      <TabItem Header="General">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="0,4,0,12">
+            <TextBlock Style="{StaticResource Label}" Text="Paste a connection URL (optional)" />
+            <TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" c:Placeholder.Text="postgresql://user:password@host:5432/database?sslmode=require" />
+            <Grid Margin="0,4,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="180" /></Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="Name" />
+                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" c:Placeholder.Text="My database" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Style="{StaticResource Label}" Text="Group" />
+                <TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" c:Placeholder.Text="optional" />
+              </StackPanel>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="Host" />
+                <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Style="{StaticResource Label}" Text="Port" />
+                <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="Database" />
+                <TextBox Text="{Binding Database, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Style="{StaticResource Label}" Text="User" />
+                <TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Style="{StaticResource Label}" Text="Password" />
+            <PasswordBox x:Name="PasswordInput" c:Placeholder.Text="{Binding HasSavedPassword, Converter={x:Static vm:ConnectionEditorConverters.SavedPasswordHint}}" />
+            <CheckBox IsChecked="{Binding SavePassword}" Content="Save password (encrypted for your Windows account)" Margin="0,6,0,0" />
+            <Grid Margin="0,4,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="Environment" />
+                <ComboBox ItemsSource="{Binding Environments}" SelectedItem="{Binding Environment}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Style="{StaticResource Label}" Text="Color" />
+                <ItemsControl ItemsSource="{Binding Colors}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:Stack Orientation="Horizontal" Spacing="5" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Button Width="22" Height="22" Padding="0" Cursor="Hand" ToolTip="{Binding}"
+                              Command="{Binding DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                        <Button.Template>
+                          <ControlTemplate TargetType="Button">
+                            <Ellipse Fill="{Binding Converter={x:Static vm:ConnectionEditorConverters.ColorBrush}}" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" />
+                          </ControlTemplate>
+                        </Button.Template>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Grid>
+            <TextBlock Text="Production connections ask for confirmation before any statement that changes data or schema." Style="{StaticResource Faint}" FontSize="11.5" Margin="0,8,0,0" TextWrapping="Wrap" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem Header="SSL">
+        <StackPanel Margin="0,4,0,12">
+          <TextBlock Style="{StaticResource Label}" Text="SSL mode" />
+          <ComboBox ItemsSource="{Binding SslModes}" SelectedItem="{Binding SslMode}" Width="220" HorizontalAlignment="Left" />
+          <TextBlock Style="{StaticResource Label}" Text="Root certificate (CA)" />
+          <DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource Browse}" CommandParameter="root" /><TextBox Text="{Binding RootCertificate, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+          <TextBlock Style="{StaticResource Label}" Text="Client certificate" />
+          <DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource Browse}" CommandParameter="cert" /><TextBox Text="{Binding ClientCertificate, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+          <TextBlock Style="{StaticResource Label}" Text="Client key" />
+          <DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource Browse}" CommandParameter="key" /><TextBox Text="{Binding ClientKey, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+          <TextBlock Text="Prefer and Require encrypt without checking the certificate. VerifyCA and VerifyFull check it against the root certificate." Style="{StaticResource Faint}" FontSize="11.5" Margin="0,10,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+      </TabItem>
+      <TabItem Header="SSH tunnel">
+        <StackPanel Margin="0,4,0,12">
+          <CheckBox IsChecked="{Binding SshEnabled}" Content="Connect through an SSH tunnel" Margin="0,8,0,0" />
+          <StackPanel IsEnabled="{Binding SshEnabled}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+              <StackPanel><TextBlock Style="{StaticResource Label}" Text="SSH host" /><TextBox Text="{Binding SshHost, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+              <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Label}" Text="Port" /><TextBox Text="{Binding SshPort, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+              <StackPanel><TextBlock Style="{StaticResource Label}" Text="SSH user" /><TextBox Text="{Binding SshUser, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+              <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Label}" Text="Authentication" /><ComboBox ItemsSource="{Binding SshAuths}" SelectedItem="{Binding SshAuth}" /></StackPanel>
+            </Grid>
+            <TextBlock Style="{StaticResource Label}" Text="Private key file" />
+            <DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource Browse}" CommandParameter="ssh" /><TextBox Text="{Binding SshKeyFile, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+            <TextBlock Style="{StaticResource Label}" Text="Password or key passphrase" />
+            <PasswordBox x:Name="SshSecretInput" c:Placeholder.Text="leave empty to keep the saved one" />
+          </StackPanel>
+        </StackPanel>
+      </TabItem>
+      <TabItem Header="Advanced">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="0,4,0,12">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+              <StackPanel><TextBlock Style="{StaticResource Label}" Text="Application name" /><TextBox Text="{Binding ApplicationName, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+              <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Label}" Text="search_path" /><TextBox Text="{Binding SearchPath, UpdateSourceTrigger=PropertyChanged}" c:Placeholder.Text="server default" /></StackPanel>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+              <StackPanel><TextBlock Style="{StaticResource Label}" Text="Connect timeout (s)" /><TextBox Text="{Binding ConnectTimeout, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+              <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Label}" Text="Statement timeout (s, 0 = none)" /><TextBox Text="{Binding StatementTimeout, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+            </Grid>
+            <CheckBox IsChecked="{Binding ReadOnly}" Content="Read-only connection (default_transaction_read_only)" Margin="0,12,0,0" />
+            <CheckBox IsChecked="{Binding ShowAllDatabases}" Content="Show all databases" Margin="0,4,0,0" />
+            <CheckBox IsChecked="{Binding ShowSystemObjects}" Content="Show system schemas and roles" Margin="0,4,0,0" />
+            <CheckBox IsChecked="{Binding ConfirmDestructive}" Content="Confirm destructive statements (DROP, TRUNCATE, DELETE/UPDATE without WHERE)" Margin="0,4,0,0" />
+            <TextBlock Style="{StaticResource Label}" Text="Notes" />
+            <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="80" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

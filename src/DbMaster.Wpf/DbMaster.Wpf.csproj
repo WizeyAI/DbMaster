@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- lets the Windows app build (not run) on Linux and macOS too -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>DbMaster.Wpf</RootNamespace>
+    <AssemblyName>DbMaster</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\dbmaster.ico</ApplicationIcon>
+    <!-- Application.ThemeMode (the Windows 11 theme) is marked experimental -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- WPF leaves System.IO out of the implicit usings (Path clashes with System.Windows.Shapes.Path) -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="AvalonEdit" />
+    <PackageReference Include="FluentIcons.WPF" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DbMaster.Core\DbMaster.Core.csproj" />
+  </ItemGroup>
+  <!-- Native packages ship .pdb files that a portable release does not need. -->
+  <Target Name="RemovePublishedPdbs" AfterTargets="Publish">
+    <ItemGroup><_PdbToDelete Include="$(PublishDir)*.pdb" /></ItemGroup>
+    <Delete Files="@(_PdbToDelete)" />
+  </Target>
+</Project>

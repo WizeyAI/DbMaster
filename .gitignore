@@ -1,0 +1,10 @@
+bin/
+obj/
+artifacts/
+publish/
+build/
+*.user
+.vs/
+.idea/
+TestResults/
+*.received.*
